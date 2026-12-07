@@ -1,0 +1,6 @@
+.env
+backend/.env
+backend/vendor/
+*.log
+.DS_Store
+Thumbs.db

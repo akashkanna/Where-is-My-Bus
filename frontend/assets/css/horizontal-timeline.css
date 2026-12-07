@@ -1,0 +1,22 @@
+.timeline-card { overflow: hidden; padding: 25px 27px 19px; }
+.timeline-scroll { overflow-x: auto; padding: 56px 10px 4px; scrollbar-color: #CBD4E2 transparent; scrollbar-width: thin; }
+.horizontal-timeline { position: relative; display: grid; min-width: 760px; grid-template-columns: repeat(4, minmax(160px, 1fr)); margin: 0; padding: 0; list-style: none; }
+.horizontal-timeline::before { position: absolute; top: 14px; right: 12.5%; left: 12.5%; height: 4px; border-radius: 4px; background: #DCE2EA; content: ""; }
+.horizontal-timeline::after { position: absolute; top: 14px; left: 12.5%; width: 37.5%; height: 4px; border-radius: 4px; background: var(--green); content: ""; }
+.timeline-stop { position: relative; display: flex; min-height: 140px; flex-direction: column; align-items: center; text-align: center; }
+.stop-time { position: absolute; top: -50px; display: grid; color: var(--ink); font-size: .8rem; line-height: 1.2; }
+.stop-time strong { font-size: .85rem; }
+.stop-time span, .stop-caption { color: var(--muted); font-size: .7rem; }
+.stop-marker { position: relative; z-index: 1; display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border: 3px solid #C9D1DD; border-radius: 50%; color: #fff; background: #fff; font-size: 15px; font-weight: 800; }
+.timeline-stop.passed .stop-marker { border-color: var(--green); background: var(--green); }
+.timeline-bus-marker { position: absolute; z-index: 2; top: 16px; left: 50%; display: grid; width: 34px; height: 34px; place-items: center; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 50%; color: #fff; background: var(--blue); box-shadow: 0 0 0 3px var(--blue), 0 0 0 8px rgb(26 115 232 / 15%), 0 0 18px rgb(26 115 232 / 45%); font-size: 15px; }
+.timeline-stop.your-stop .stop-marker { border-color: var(--blue); box-shadow: 0 0 0 4px var(--blue-soft); }
+.stop-name { display: flex; min-height: 35px; align-items: center; justify-content: center; gap: 5px; margin-top: 14px; font-size: .82rem; font-weight: 700; }
+.stop-caption { margin-top: 1px; }
+.your-stop-tag { padding: 2px 5px; border-radius: 4px; color: var(--blue); background: var(--blue-soft); font-size: .55rem; font-weight: 800; white-space: nowrap; }
+.timeline-legend { display: flex; justify-content: center; gap: 24px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: .72rem; }
+.timeline-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border: 2px solid #CBD3DE; border-radius: 50%; background: #fff; }
+.legend-passed { border-color: var(--green); background: var(--green); }
+.legend-live { border-color: var(--blue); background: var(--blue); box-shadow: 0 0 0 3px rgb(26 115 232 / 14%); }
+@media (max-width: 600px) { .timeline-card { padding: 20px 15px 16px; } .timeline-legend { gap: 12px; font-size: .66rem; } }
