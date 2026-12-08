@@ -7,7 +7,7 @@ $organizationCode = trim((string) (getenv('ADMIN_ORGANIZATION_CODE') ?: ''));
 $adminId = trim((string) (getenv('ADMIN_ID') ?: ''));
 $password = (string) (getenv('ADMIN_PASSWORD') ?: '');
 
-if ($organizationCode === '' || preg_match('/^[A-Za-z0-9._-]{3,60}$/', $adminId) !== 1 || strlen($password) < 12 || strlen($password) > 1024) {
+if ($organizationCode === '' || preg_match('/^[A-Za-z0-9._@+-]{3,60}$/', $adminId) !== 1 || strlen($password) < 12 || strlen($password) > 1024) {
     fwrite(STDERR, "Set ADMIN_ORGANIZATION_CODE, ADMIN_ID, and ADMIN_PASSWORD (at least 12 characters).\n");
     exit(2);
 }

@@ -8,6 +8,7 @@ export default function AdminLogin() {
   const { setUser, sessionReady, user, navigate } = useTransit();
   const [adminId, setAdminId] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -44,10 +45,21 @@ export default function AdminLogin() {
             Admin ID
             <input autoComplete="username" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-slate-900 focus:border-blue-600" maxLength={60} onChange={(event) => setAdminId(event.target.value)} required value={adminId} />
           </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Password
-            <input autoComplete="current-password" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-slate-900 focus:border-blue-600" onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
-          </label>
+          <div>
+            <label className="block text-sm font-medium text-slate-700" htmlFor="admin-password">Password</label>
+            <div className="relative mt-2">
+              <input autoComplete="current-password" className="w-full rounded-lg border border-slate-300 px-3 py-3 pr-12 text-slate-900 focus:border-blue-600" id="admin-password" onChange={(event) => setPassword(event.target.value)} required type={showPassword ? 'text' : 'password'} value={password} />
+              <button
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600"
+                onClick={() => setShowPassword((visible) => !visible)}
+                type="button"
+              >
+                <Icon>{showPassword ? 'visibility_off' : 'visibility'}</Icon>
+              </button>
+            </div>
+          </div>
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
           <button className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-60" disabled={busy || !sessionReady} type="submit">
             {busy ? 'Signing in…' : 'Sign in'}

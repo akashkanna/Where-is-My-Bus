@@ -38,8 +38,26 @@ final class StopController
 
     public function delete(array $user, int $stopId): never
     {
-        if (!(new Stop($this->db))->delete((int) $user['organization_id'], $stopId)) {
-            json_response(['error' => 'Stop not found or assigned to a route'], 409);
+        $organizationId = (int) $user['organization_id'];
+        $stop = new Stop($this->db);
+        if (!$stop->exists($organizationId, $stopId)) {
+            json_response(['error' => 'Stop not found'], 404);
+        }
+
+        $routeNames = $stop->routesForStop($organizationId, $stopId);
+        if ($routeNames !== []) {
+            json_response(['error' => 'Remove this stop from these routes before deleting it: ' . implode(', ', $routeNames)], 409);
+        }
+
+        if (!$stop->delete($organizationId, $stopId)) {
+            if (!$stop->exists($organizationId, $stopId)) {
+                json_response(['error' => 'Stop not found'], 404);
+            }
+            $routeNames = $stop->routesForStop($organizationId, $stopId);
+            if ($routeNames !== []) {
+                json_response(['error' => 'Remove this stop from these routes before deleting it: ' . implode(', ', $routeNames)], 409);
+            }
+            json_response(['error' => 'Stop is referenced by saved trip history and cannot be deleted'], 409);
         }
         json_response(['message' => 'Stop deleted']);
     }

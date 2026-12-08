@@ -16,7 +16,7 @@ final class Stop
     {
         $this->assertUniqueName($organizationId, $data['name']);
         $statement = $this->db->prepare('INSERT INTO stops (organization_id, name, latitude, longitude) VALUES (:organization_id, :name, :latitude, :longitude)');
-        $statement->execute([
+        $this->executeWrite($statement, [
             'organization_id' => $organizationId,
             'name' => $data['name'],
             'latitude' => $data['latitude'],
@@ -29,7 +29,7 @@ final class Stop
     {
         $this->assertUniqueName($organizationId, $data['name'], $stopId);
         $statement = $this->db->prepare('UPDATE stops SET name = :name, latitude = :latitude, longitude = :longitude WHERE id = :id AND organization_id = :organization_id');
-        $statement->execute([
+        $this->executeWrite($statement, [
             'name' => $data['name'],
             'latitude' => $data['latitude'],
             'longitude' => $data['longitude'],
@@ -50,6 +50,33 @@ final class Stop
         $statement = $this->db->prepare($query);
         $statement->execute(['id' => $stopId, 'organization_id' => $organizationId]);
         return $statement->rowCount() > 0;
+    }
+
+    public function exists(int $organizationId, int $stopId): bool
+    {
+        return $this->find($organizationId, $stopId) !== null;
+    }
+
+    public function routesForStop(int $organizationId, int $stopId): array
+    {
+        $statement = $this->db->prepare('SELECT r.code, r.name FROM route_stops rs JOIN routes r ON r.id = rs.route_id AND r.organization_id = rs.organization_id WHERE rs.organization_id = :organization_id AND rs.stop_id = :stop_id ORDER BY r.name');
+        $statement->execute(['organization_id' => $organizationId, 'stop_id' => $stopId]);
+        return array_map(
+            static fn (array $route): string => $route['code'] . ' (' . $route['name'] . ')',
+            $statement->fetchAll()
+        );
+    }
+
+    private function executeWrite(PDOStatement $statement, array $parameters): void
+    {
+        try {
+            $statement->execute($parameters);
+        } catch (PDOException $exception) {
+            if (($exception->errorInfo[1] ?? null) === 1062) {
+                throw new DomainException('A stop with this name already exists.', 0, $exception);
+            }
+            throw $exception;
+        }
     }
 
     private function find(int $organizationId, int $stopId): ?array

@@ -9,7 +9,7 @@ final class AuthController
     {
         $adminId = trim((string) ($data['admin_id'] ?? ''));
         $password = (string) ($data['password'] ?? '');
-        if (preg_match('/^[A-Za-z0-9._-]{3,60}$/', $adminId) !== 1 || $password === '' || strlen($password) > 1024) {
+        if (preg_match('/^[A-Za-z0-9._@+-]{3,60}$/', $adminId) !== 1 || $password === '' || strlen($password) > 1024) {
             json_response(['error' => 'A valid Admin ID and password are required'], 422);
         }
 

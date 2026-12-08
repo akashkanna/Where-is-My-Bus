@@ -28,11 +28,17 @@ $env:DB_USER = "root"
 $env:DB_PASS = ""
 ```
 
-For a new database, import the simplified schema and optional sample routes:
+For a new database, import the simplified schema. It does not insert sample routes, buses, or stops; add only records confirmed for your organization.
 
 ```powershell
 cmd /c "mysql -u root -p < backend\database\schema.sql"
-Get-Content backend\database\seed-demo.sql -Raw | & "C:\xampp\mysql\bin\mysql.exe" -u root
+```
+
+The fresh schema contains no sample transit records. Create your organization's real record before provisioning an admin:
+
+```sql
+INSERT INTO organizations (name, code)
+VALUES ('<your organization name>', '<your unique organization code>');
 ```
 
 For an existing database created from the previous schema:
@@ -42,13 +48,14 @@ For an existing database created from the previous schema:
 
 ```powershell
 Get-Content backend\database\migrations\001_simplify_transit.sql -Raw | & "C:\xampp\mysql\bin\mysql.exe" -u root bus_tracker
+Get-Content backend\database\migrations\002_unique_stop_names.sql -Raw | & "C:\xampp\mysql\bin\mysql.exe" -u root bus_tracker
 ```
 
-The migration assigns legacy admin accounts IDs in the form `admin-<old-user-id>`. Set or replace a credential using the setup script below. Legacy user, driver, trip, alert, and settings tables remain in an upgraded database for data preservation, but the application no longer uses their APIs.
+Run both migrations once, in order, after backing up an existing database. Migration `001` assigns legacy admin accounts IDs in the form `admin-<old-user-id>`; migration `002` enforces unique stop names per organization. Set or replace an admin credential using the setup script below. Legacy user, driver, trip, alert, and settings tables remain in an upgraded database for data preservation, but the application no longer uses their APIs.
 
 ## Create or reset an admin credential
 
-Set these variables in the PHP process environment after importing the schema and seeding or creating an active organization. The password must be at least 12 characters. The setup script hashes it with PHP `password_hash`; it is never sent to or embedded in the frontend.
+Set these variables in the PHP process environment after importing the schema and creating an active organization. Admin IDs may include an email address. The password must be at least 12 characters. The setup script hashes it with PHP `password_hash`; it is never sent to or embedded in the frontend.
 
 ```powershell
 $env:ADMIN_ORGANIZATION_CODE = "TCE-2026"

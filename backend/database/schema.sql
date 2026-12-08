@@ -71,7 +71,7 @@ CREATE TABLE stops (
   longitude DECIMAL(10,7) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_stops_id_org (id, organization_id),
-  KEY idx_stops_org_name (organization_id, name),
+  UNIQUE KEY uq_stops_org_name (organization_id, name),
   CONSTRAINT fk_stops_organization FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
