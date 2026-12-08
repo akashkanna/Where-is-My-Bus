@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.tsx';
 import { api, BusSearchResult, RouteStop, Stop } from '../services/api.ts';
@@ -9,6 +9,114 @@ function formatTime(value: string | null) {
   const hours = Number(hoursText);
   if (!Number.isInteger(hours) || hours < 0 || hours > 23 || !minutes) return 'Not Available';
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
+type StopPickerProps = {
+  id: string;
+  label: string;
+  value: string;
+  selected: Stop | null;
+  stops: Stop[];
+  onChange: (value: string) => void;
+  onSelect: (stop: Stop) => void;
+};
+
+function StopPicker({ id, label, value, selected, stops, onChange, onSelect }: StopPickerProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const listId = `${id}-options`;
+  const filteredStops = stops.filter((stop) => stop.name.toLowerCase().includes(value.trim().toLowerCase()));
+
+  const selectStop = (stop: Stop) => {
+    onSelect(stop);
+    setIsOpen(false);
+    setActiveIndex(-1);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setIsOpen(true);
+      setActiveIndex((index) => filteredStops.length === 0 ? -1 : (index + 1) % filteredStops.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setIsOpen(true);
+      setActiveIndex((index) => filteredStops.length === 0 ? -1 : index <= 0 ? filteredStops.length - 1 : index - 1);
+    } else if (event.key === 'Enter' && isOpen && activeIndex >= 0 && filteredStops[activeIndex]) {
+      event.preventDefault();
+      selectStop(filteredStops[activeIndex]);
+    } else if (event.key === 'Escape') {
+      setIsOpen(false);
+      setActiveIndex(-1);
+    }
+  };
+
+  return (
+    <div
+      className="relative block text-sm font-medium text-slate-700"
+      onBlur={(event) => {
+        if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+          setIsOpen(false);
+          setActiveIndex(-1);
+        }
+      }}
+    >
+      <label htmlFor={id}>{label}</label>
+      <div className="relative mt-2">
+        <input
+          aria-activedescendant={isOpen && activeIndex >= 0 ? `${id}-option-${filteredStops[activeIndex]?.id}` : undefined}
+          aria-autocomplete="list"
+          aria-controls={isOpen ? listId : undefined}
+          aria-expanded={isOpen}
+          aria-haspopup="listbox"
+          autoComplete="off"
+          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-11 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          id={id}
+          onChange={(event) => {
+            onChange(event.target.value);
+            setIsOpen(true);
+            setActiveIndex(-1);
+          }}
+          onFocus={() => setIsOpen(true)}
+          onKeyDown={handleKeyDown}
+          placeholder="Search a bus stop"
+          role="combobox"
+          value={value}
+        />
+        <button
+          aria-expanded={isOpen}
+          aria-label={`${isOpen ? 'Hide' : 'Show'} ${label.toLowerCase()} options`}
+          className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600"
+          onClick={() => {
+            setIsOpen((open) => !open);
+            setActiveIndex(-1);
+          }}
+          type="button"
+        >
+          <Icon>{isOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}</Icon>
+        </button>
+      </div>
+      {isOpen && (
+        <ul className="absolute z-30 mt-2 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl" id={listId} role="listbox">
+          {filteredStops.length === 0 ? (
+            <li className="px-3 py-2.5 text-sm font-normal text-slate-500" role="presentation">No matching bus stops.</li>
+          ) : filteredStops.map((stop, index) => (
+            <li
+              aria-selected={selected?.id === stop.id}
+              className={`cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium ${activeIndex === index ? 'bg-blue-50 text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
+              id={`${id}-option-${stop.id}`}
+              key={stop.id}
+              onClick={() => selectStop(stop)}
+              onMouseDown={(event) => event.preventDefault()}
+              role="option"
+            >
+              {stop.name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 function StopTimeline({ stops }: { stops: RouteStop[] }) {
@@ -65,7 +173,6 @@ export default function UserHome() {
     return () => { active = false; };
   }, []);
 
-  const stopNames = useMemo(() => [...new Set(stops.map((stop) => stop.name))], [stops]);
   const swap = () => {
     setFrom(to);
     setTo(from);
@@ -135,32 +242,9 @@ export default function UserHome() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" id="search">
           <form className="grid gap-4 sm:grid-cols-[1fr_auto_1fr]" onSubmit={findBuses}>
-            <label className="block text-sm font-medium text-slate-700">
-              Starting Point
-              <input
-                autoComplete="off"
-                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                list="known-stops"
-                onChange={(event) => updateText(event.target.value, 'from')}
-                placeholder="Search a bus stop"
-                required
-                value={fromText}
-              />
-            </label>
+            <StopPicker id="starting-point" label="Starting Point" onChange={(value) => updateText(value, 'from')} onSelect={(stop) => updateText(stop.name, 'from')} selected={from} stops={stops} value={fromText} />
             <button aria-label="Swap starting point and destination" className="mt-6 grid h-11 w-11 place-items-center justify-self-center rounded-full border border-slate-300 text-blue-700 hover:bg-blue-50 sm:mt-7" disabled={!from && !to} onClick={swap} type="button"><Icon>swap_horiz</Icon></button>
-            <label className="block text-sm font-medium text-slate-700">
-              Ending Point
-              <input
-                autoComplete="off"
-                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                list="known-stops"
-                onChange={(event) => updateText(event.target.value, 'to')}
-                placeholder="Search a bus stop"
-                required
-                value={toText}
-              />
-            </label>
-            <datalist id="known-stops">{stopNames.map((name) => <option key={name} value={name} />)}</datalist>
+            <StopPicker id="ending-point" label="Ending Point" onChange={(value) => updateText(value, 'to')} onSelect={(stop) => updateText(stop.name, 'to')} selected={to} stops={stops} value={toText} />
             <button className="flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-70 sm:col-span-3" disabled={searching || stopsLoading} type="submit">
               {searching ? 'Searching…' : 'Find Buses'}
             </button>
