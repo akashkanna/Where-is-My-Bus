@@ -1,128 +1,132 @@
-import { initialAlerts, initialBuses, initialSettings, initialUsers } from '../data/mockData.ts';
+export type AdminUser = {
+  id: number;
+  organization_id: number;
+  admin_id: string;
+  organization_name: string;
+  role: 'ADMIN';
+};
 
+export type Stop = {
+  id: number;
+  name: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export type RouteStop = {
+  stop_id: number;
+  stop_name: string;
+  stop_order: number;
+  latitude: number | null;
+  longitude: number | null;
+  arrival_time: string | null;
+  departure_time: string | null;
+  legacy_morning_time: string | null;
+  legacy_evening_time: string | null;
+};
+
+export type RouteSummary = {
+  id: number;
+  name: string;
+  code: string;
+  morning_departure: string | null;
+  evening_departure: string | null;
+  is_active: number;
+  stop_count: number;
+};
+
+export type RouteDetail = Omit<RouteSummary, 'is_active' | 'stop_count'> & { stops: RouteStop[] };
+
+export type Bus = {
+  id: number;
+  bus_number: string;
+  bus_name: string;
+  bus_type: string;
+  registration_number: string | null;
+  capacity: number;
+  status: 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE';
+  route_id: number | null;
+  route_name: string | null;
+};
+
+export type BusSearchResult = {
+  bus: Pick<Bus, 'id' | 'bus_number' | 'bus_name' | 'bus_type' | 'status'>;
+  route: { id: number; name: string; stops: RouteStop[] };
+};
+
+let csrfToken = '';
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
-const isNetworkFailure = (error) => error instanceof TypeError;
 
-async function request(path: string, options: RequestInit = {}) {
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method ?? 'GET').toUpperCase();
+  const headers = new Headers(options.headers);
+  if (options.body !== undefined) headers.set('Content-Type', 'application/json');
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && csrfToken) {
+    headers.set('X-CSRF-Token', csrfToken);
+  }
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
+    method,
+    headers,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...options.headers },
   });
-  const contentType = response.headers.get('content-type') || '';
-  if (response.status !== 204 && !contentType.includes('application/json') && response.status >= 500) {
-    throw new TypeError('The PHP API server is unavailable');
-  }
-  const payload = response.status === 204 ? {} : await response.json();
+  if (response.status === 204) return {} as T;
+  const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(payload.error || `Request failed (${response.status})`) as Error & { status: number };
+    const message = typeof payload.error === 'string' ? payload.error : `Request failed (${response.status})`;
+    const error = new Error(message) as Error & { status: number };
     error.status = response.status;
     throw error;
   }
-  return payload;
+  return payload as T;
 }
 
-async function useFallback(task, fallback) {
-  try {
-    return await task();
-  } catch (error) {
-    if (isNetworkFailure(error)) return typeof fallback === 'function' ? fallback() : fallback;
-    throw error;
-  }
-}
-
-const data = (payload) => payload.data ?? [];
+const data = async <T,>(path: string): Promise<T[]> => (await request<{ data?: T[] }>(path)).data ?? [];
 export const api = {
-  currentUser: async () => {
+  currentUser: async (): Promise<AdminUser | null> => {
+    const result = await request<{ user?: AdminUser; csrf_token?: string }>('/api/auth.php?action=me');
+    csrfToken = result.csrf_token || '';
+    return result.user || null;
+  },
+  login: async (credentials: { admin_id: string; password: string }): Promise<AdminUser> => {
+    const result = await request<{ user: AdminUser; csrf_token?: string }>('/api/auth.php?action=login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    });
+    csrfToken = result.csrf_token || '';
+    return result.user;
+  },
+  logout: async () => {
     try {
-      return await request('/api/auth.php?action=me');
-    } catch (error) {
-      if (error.status === 401 || isNetworkFailure(error)) return { user: null };
-      throw error;
+      return await request<{ message: string }>('/api/auth.php?action=logout', { method: 'POST' });
+    } finally {
+      csrfToken = '';
     }
   },
-  login: (credentials) => useFallback(
-    () => request('/api/auth.php?action=login', { method: 'POST', body: JSON.stringify(credentials) }),
-    { user: { full_name: credentials.role === 'DRIVER' ? 'Ravi Kumar' : credentials.role === 'ADMIN' ? 'Suresh Kumar' : 'Ananya Krishnan', role: credentials.role, organization_name: 'Thiagarajar College' }, demo: true },
-  ),
-  logout: () => useFallback(
-    () => request('/api/auth.php?action=logout', { method: 'POST' }),
-    { message: 'Logged out locally' },
-  ),
-  buses: () => useFallback(async () => data(await request('/api/buses.php')).map((bus) => {
-    return {
-      ...bus,
-      id: bus.id,
-      bus_number: String(bus.bus_number).padStart(2, '0'),
-      route: bus.route_name || 'Route not assigned',
-      driver: bus.driver_name || 'Unassigned',
-      speed: Number(bus.speed ?? 0),
-      stops: Array.isArray(bus.stops) ? bus.stops : [],
-      api_status: bus.status,
-      status: bus.status === 'ACTIVE' ? 'On Time' : bus.status === 'MAINTENANCE' ? 'Maintenance' : bus.status === 'INACTIVE' ? 'Inactive' : bus.status === 'Delayed' ? 'Delayed' : bus.status || 'Inactive',
-    };
-  }), initialBuses),
-  updateBus: (id, bus) => useFallback(
-    () => request(`/api/buses.php?id=${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(bus) }),
-    { message: 'Saved locally' },
-  ),
-  routes: () => useFallback(async () => data(await request('/api/routes.php')), []),
-  saveRoute: (route, id) => useFallback(
-    () => request(`/api/routes.php${id ? `?id=${encodeURIComponent(id)}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(route) }),
-    { message: 'Saved locally' },
-  ),
-  trips: (shift = 'morning') => useFallback(
-    async () => data(await request(`/api/trips.php?action=active&shift=${encodeURIComponent(shift)}`)),
-    initialBuses.map((bus) => ({ ...bus, shift, eta_minutes: 4, latitude: null, longitude: null })),
-  ),
-  assignedTrips: (shift = 'MORNING') => useFallback(
-    async () => data(await request(`/api/trips.php?action=assigned&shift=${encodeURIComponent(shift)}`)),
-    initialBuses.map((bus, index) => ({
-      id: `demo-trip-${index + 1}`,
-      trip_id: index + 1,
-      status: 'SCHEDULED',
-      shift: shift.toUpperCase(),
-      bus_number: bus.bus_number,
-      route_name: bus.route,
-      driver_name: 'Ravi Kumar',
-      stop_count: bus.stops.length,
-    })),
-  ),
-  startTrip: (tripId) => useFallback(
-    () => request('/api/trips.php?action=start', { method: 'POST', body: JSON.stringify({ trip_id: tripId }) }),
-    { message: 'Trip started locally' },
-  ),
-  endTrip: (tripId) => useFallback(
-    () => request('/api/trips.php?action=end', { method: 'POST', body: JSON.stringify({ trip_id: tripId }) }),
-    { message: 'Trip ended locally' },
-  ),
-  updateLocation: (tripId, latitude, longitude) => useFallback(
-    () => request('/api/trips.php?action=location', { method: 'POST', body: JSON.stringify({ trip_id: tripId, latitude, longitude }) }),
-    { message: 'Location updated locally' },
-  ),
-  alerts: () => useFallback(async () => data(await request('/api/alerts.php')).map((alert) => ({
-    ...alert,
-    id: alert.id ?? `${alert.alert_type}-${alert.starts_at}`,
-    type: ['DELAY', 'BREAKDOWN', 'INFO'].includes(alert.alert_type) ? 'delay' : 'arrival',
-    time: alert.starts_at || 'Just now',
-  })), initialAlerts),
-  addAlert: (alert) => useFallback(
-    () => request('/api/alerts.php', { method: 'POST', body: JSON.stringify(alert) }),
-    { message: 'Published locally', data: { ...alert, id: `local-${Date.now()}`, time: 'Just now' } },
-  ),
-  publishAlert: (alert) => useFallback(
-    () => request('/api/alerts.php', { method: 'POST', body: JSON.stringify(alert) }),
-    { message: 'Published locally', data: { ...alert, id: `local-${Date.now()}`, time: 'Just now' } },
-  ),
-  users: () => useFallback(async () => data(await request('/api/users.php')), initialUsers),
-  drivers: () => useFallback(async () => data(await request('/api/users.php?type=drivers')), []),
-  addUser: (user) => useFallback(
-    () => request('/api/users.php', { method: 'POST', body: JSON.stringify(user) }),
-    { message: 'Added locally', data: { ...user, id: `local-${Date.now()}` } },
-  ),
-  settings: () => useFallback(async () => (await request('/api/settings.php')).data, initialSettings),
-  saveSettings: (settings) => useFallback(
-    () => request('/api/settings.php', { method: 'PUT', body: JSON.stringify(settings) }),
-    { message: 'Saved locally' },
-  ),
+  stops: () => data<Stop>('/api/stops.php'),
+  saveStop: (stop: Pick<Stop, 'name' | 'latitude' | 'longitude'>, id?: number | string) => request<{ id?: number; message?: string }>(`/api/stops.php${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
+    method: id ? 'PUT' : 'POST',
+    body: JSON.stringify(stop),
+  }),
+  deleteStop: (id: number | string) => request<{ message: string }>(`/api/stops.php?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  buses: () => data<Bus>('/api/buses.php'),
+  saveBus: (bus: Omit<Bus, 'id' | 'route_name'>, id?: number | string) => request<{ id?: number; message?: string }>(`/api/buses.php${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
+    method: id ? 'PUT' : 'POST',
+    body: JSON.stringify(bus),
+  }),
+  deleteBus: (id: number | string) => request<{ message: string }>(`/api/buses.php?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  routes: () => data<RouteSummary>('/api/routes.php'),
+  route: async (id: number | string) => (await request<{ data: RouteDetail }>(`/api/routes.php?id=${encodeURIComponent(id)}`)).data,
+  saveRoute: (route: {
+    name: string;
+    code: string;
+    morning_departure: string | null;
+    evening_departure: string | null;
+    stops: Array<Pick<RouteStop, 'stop_id' | 'arrival_time' | 'departure_time'>>;
+  }, id?: number | string) => request<{ id?: number; message?: string }>(`/api/routes.php${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
+    method: id ? 'PUT' : 'POST',
+    body: JSON.stringify(route),
+  }),
+  deleteRoute: (id: number | string) => request<{ message: string }>(`/api/routes.php?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  search: (fromId: number | string, toId: number | string) => data<BusSearchResult>(`/api/search.php?from=${encodeURIComponent(fromId)}&to=${encodeURIComponent(toId)}`),
 };

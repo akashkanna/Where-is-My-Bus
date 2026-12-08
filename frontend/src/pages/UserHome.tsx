@@ -1,51 +1,210 @@
-import { useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.tsx';
-import { useTransit } from '../context/TransitContext.tsx';
-import { api } from '../services/api.ts';
+import { api, BusSearchResult, RouteStop, Stop } from '../services/api.ts';
+
+function formatTime(value: string | null) {
+  if (!value) return 'Not Available';
+  const [hoursText, minutes] = value.split(':');
+  const hours = Number(hoursText);
+  if (!Number.isInteger(hours) || hours < 0 || hours > 23 || !minutes) return 'Not Available';
+  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
+function StopTimeline({ stops }: { stops: RouteStop[] }) {
+  return (
+    <ol className="mt-6">
+      {stops.map((stop, index) => {
+        const isStart = index === 0;
+        const isEnd = index === stops.length - 1;
+        return (
+          <li className="relative flex min-h-24 gap-4 pb-7 last:min-h-0 last:pb-0" key={stop.stop_id}>
+            {!isEnd && <span aria-hidden="true" className="absolute left-[13px] top-7 h-full w-px bg-blue-200" />}
+            <span className={`relative z-10 mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-xs font-semibold ${isStart || isEnd ? 'border-blue-700 bg-blue-700 text-white' : 'border-blue-300 bg-white text-blue-700'}`}>{index + 1}</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-semibold text-slate-900">{stop.stop_name}</h3>
+                {isStart && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Start</span>}
+                {isEnd && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700">End</span>}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+                <span>Arrival: <strong className="font-medium text-slate-800">{formatTime(stop.arrival_time)}</strong></span>
+                <span>Departure: <strong className="font-medium text-slate-800">{formatTime(stop.departure_time)}</strong></span>
+              </div>
+              {(stop.legacy_morning_time || stop.legacy_evening_time) && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Existing schedule: Morning {formatTime(stop.legacy_morning_time)} · Evening {formatTime(stop.legacy_evening_time)}
+                </p>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 export default function UserHome() {
-  const { buses, setAlertsOpen, navigate, user, notify, setUser } = useTransit();
-  const [mode, setMode] = useState('stops');
-  const [from, setFrom] = useState('Arappalayam');
-  const [to, setTo] = useState('Main Campus');
-  const [busSearch, setBusSearch] = useState('');
-  const [menuOpen, setMenuOpen] = useState(false);
-  const stops: string[] = [...new Set<string>(buses.flatMap((bus) => bus.stops || []))];
-  const assignedBusNumber = String(user?.assigned_bus_number || '12').padStart(2, '0');
-  const assignedBus = buses.find((bus) => bus.bus_number === assignedBusNumber) || buses[0];
-  const findBus = () => {
-    const match = buses.find((bus) => mode === 'bus'
-      ? bus.bus_number.replace(/^0/, '') === busSearch.trim().replace(/^(bus\s*)/i, '').replace(/^0/, '')
-      : bus.stops?.includes(from) && bus.stops?.includes(to));
-    if (!match) { notify(mode === 'bus' ? 'Available demo buses: 12, 07, 18, 04, 15' : 'No matching route found between those stops'); return; }
-    const reverse = mode === 'stops' && match.stops.indexOf(from) > match.stops.indexOf(to);
-    navigate(`/user/live-tracker/${match.bus_number}${reverse ? '?shift=evening' : ''}`);
+  const [stops, setStops] = useState<Stop[]>([]);
+  const [stopsLoading, setStopsLoading] = useState(true);
+  const [stopsError, setStopsError] = useState('');
+  const [fromText, setFromText] = useState('');
+  const [toText, setToText] = useState('');
+  const [from, setFrom] = useState<Stop | null>(null);
+  const [to, setTo] = useState<Stop | null>(null);
+  const [results, setResults] = useState<BusSearchResult[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    api.stops()
+      .then((loadedStops: Stop[]) => { if (active) setStops(loadedStops); })
+      .catch((error) => { if (active) setStopsError(error.message); })
+      .finally(() => { if (active) setStopsLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const stopNames = useMemo(() => [...new Set(stops.map((stop) => stop.name))], [stops]);
+  const swap = () => {
+    setFrom(to);
+    setTo(from);
+    setFromText(to?.name || '');
+    setToText(from?.name || '');
+    setResults(null);
+    setSearchError('');
   };
-  const canAccessAdmin = user?.role === 'ADMIN' || user?.demo;
-  const openAdmin = () => { if (canAccessAdmin) navigate('/admin'); else notify('Admin access is limited to administrator accounts'); };
-  const signOut = async () => {
-    try { await api.logout(); } catch { /* Always clear local auth state if the API session has already expired. */ }
-    setUser(null);
-    navigate('/login');
+
+  const findBuses = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSearchError('');
+    setResults(null);
+    if (!from || !to) {
+      setSearchError('Choose a starting point and destination from the stop list.');
+      return;
+    }
+    if (from.id === to.id) {
+      setSearchError('Starting point and destination must be different.');
+      return;
+    }
+    setSearching(true);
+    try {
+      setResults(await api.search(from.id, to.id));
+    } catch (error) {
+      setSearchError(`Could not search buses: ${error.message}`);
+    } finally {
+      setSearching(false);
+    }
   };
+
+  const updateText = (value: string, side: 'from' | 'to') => {
+    if (side === 'from') {
+      setFromText(value);
+      setFrom(stops.find((stop) => stop.name === value) || null);
+    } else {
+      setToText(value);
+      setTo(stops.find((stop) => stop.name === value) || null);
+    }
+    setResults(null);
+    setSearchError('');
+  };
+
   return (
-    <div className="min-h-screen bg-surface-container">
-      <header className="sticky top-0 z-20 border-b border-outline-variant bg-surface px-lg py-md lg:px-2xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-lg">
-          <div className="flex items-center gap-md"><Link className="flex items-center gap-sm" to="/user/home"><span className="flex h-9 w-9 items-center justify-center rounded bg-primary text-on-primary"><Icon filled>directions_bus</Icon></span><span className="font-headline text-headline-md">CampusTransit</span></Link><span className="hidden rounded-full bg-primary-tint px-md py-xs font-label text-label-md text-on-primary-container sm:inline-flex">Thiagarajar College</span></div>
-          <nav aria-label="Primary Navigation" className="hidden items-center gap-xs md:flex"><Link className="rounded-md px-md py-sm font-label text-label-lg text-on-surface-variant hover:bg-surface-container" to="/user/live-tracker/12">Track Bus</Link><Link className="rounded-md bg-primary-tint px-md py-sm font-label text-label-lg text-on-primary-container" to="/user/home">My Schedule</Link><Link className="rounded-md px-md py-sm font-label text-label-lg text-on-surface-variant hover:bg-surface-container" to="/user/alerts">Alerts</Link></nav>
-          <div className="flex items-center gap-md"><button aria-label="Open Alerts Drawer (3 unread)" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface-container hover:bg-surface-container-high" onClick={() => setAlertsOpen(true)} type="button"><Icon>notifications</Icon><span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-alert-red ring-2 ring-surface" /></button><div className="relative"><button aria-expanded={menuOpen} className="flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container px-sm py-xs" onClick={() => setMenuOpen((open) => !open)} type="button"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary font-label text-label-md text-on-primary">AK</span><span className="hidden font-label text-label-md sm:inline">{user?.full_name || 'Ananya Krishnan'}</span><Icon>expand_more</Icon></button>{menuOpen && <div className="absolute right-0 top-full z-30 mt-sm min-w-40 rounded-md border border-outline-variant bg-surface p-sm shadow-lg"><Link className="block w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container md:hidden" onClick={() => setMenuOpen(false)} to="/user/live-tracker/12">Track Bus</Link><Link className="block w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container md:hidden" onClick={() => setMenuOpen(false)} to="/user/home">My Schedule</Link><Link className="block w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container md:hidden" onClick={() => setMenuOpen(false)} to="/user/alerts">Alerts</Link>{canAccessAdmin && <button className="w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container" onClick={openAdmin} type="button">Admin View</button>}<button className="w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container" onClick={signOut} type="button">Sign out</button></div>}</div>{canAccessAdmin && <button className="hidden rounded-full border border-outline-variant bg-surface-container px-md py-sm font-label text-label-md sm:block" onClick={openAdmin} type="button">Admin View</button>}</div>
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <Link className="flex items-center gap-3" to="/">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-700 text-white"><Icon filled>directions_bus</Icon></span>
+            <span className="text-lg font-bold tracking-tight sm:text-xl">Where Is My Bus</span>
+          </Link>
+          <nav aria-label="Main navigation" className="flex w-full items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs sm:w-auto sm:justify-end sm:border-0 sm:pt-0 sm:text-sm">
+            <Link className="font-medium text-slate-600 hover:text-blue-700" to="/">Home</Link>
+            <a className="font-medium text-slate-600 hover:text-blue-700" href="#search">Search Buses</a>
+            <a className="font-medium text-slate-600 hover:text-blue-700" href="#results">Route Details</a>
+            <Link className="rounded-lg border border-slate-300 px-3 py-2 font-medium text-slate-700 hover:bg-slate-50" to="/admin/login">Admin</Link>
+          </nav>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-7xl flex-col gap-xl px-lg py-2xl lg:px-2xl">
-        <section aria-label="Active Service Alert" className="flex flex-wrap items-center justify-between gap-md rounded-md border border-delay-amber bg-delay-amber-container px-lg py-md text-on-delay-amber-container"><div className="flex items-center gap-sm"><Icon>warning</Icon><p className="font-body text-body-md"><strong>Service Notice:</strong> Moderate traffic reported near Kochadai junction — Bus 07 running 6 mins behind schedule.</p></div><button className="font-label text-label-md underline" onClick={() => setAlertsOpen(true)} type="button">View All Alerts</button></section>
-        <section aria-label="Search Buses"><article className="flex flex-col gap-lg rounded-md border border-outline-variant bg-surface p-xl shadow-sm"><div className="flex flex-wrap items-center justify-between gap-md"><div><h1 className="font-headline text-headline-lg">Where is my Bus?</h1><p className="font-body text-body-md text-on-surface-variant">Search between stops or jump straight to a bus number.</p></div><div className="flex gap-xs rounded-full border border-outline-variant bg-surface-container p-xs" role="tablist">{[['stops', 'Between Stops'], ['bus', 'By Bus Number']].map(([value, label]) => <button aria-selected={mode === value} className={`rounded-full px-md py-xs font-label text-label-md ${mode === value ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant'}`} key={value} onClick={() => setMode(value)} role="tab" type="button">{label}</button>)}</div></div>
-          {mode === 'stops' ? <div className="grid items-end gap-md lg:grid-cols-12"><label className="flex flex-col gap-xs lg:col-span-4"><span className="font-label text-label-sm text-on-surface-variant">From Stop</span><select className="rounded-md border border-outline-variant bg-surface-container px-md py-md font-title text-title-sm" onChange={(event) => setFrom(event.target.value)} value={from}>{stops.map((stop) => <option key={stop}>{stop}</option>)}</select></label><button aria-label="Swap From and To stops" className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-surface-container text-primary lg:col-span-1" onClick={() => { setFrom(to); setTo(from); }} type="button"><Icon>swap_horiz</Icon></button><label className="flex flex-col gap-xs lg:col-span-4"><span className="font-label text-label-sm text-on-surface-variant">To Stop</span><select className="rounded-md border border-outline-variant bg-surface-container px-md py-md font-title text-title-sm" onChange={(event) => setTo(event.target.value)} value={to}>{stops.map((stop) => <option key={stop}>{stop}</option>)}</select></label><button className="flex items-center justify-center gap-sm rounded-md bg-primary px-xl py-md font-label text-label-lg text-on-primary lg:col-span-3" onClick={findBus} type="button"><Icon>search</Icon>Find Bus</button></div> : <div className="grid gap-md lg:grid-cols-12"><input className="rounded-md border border-outline-variant bg-surface-container px-md py-md lg:col-span-9" onChange={(event) => setBusSearch(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && findBus()} placeholder="Search by Bus Number (e.g., Bus 12)" value={busSearch} /><button className="flex items-center justify-center gap-sm rounded-md bg-primary px-xl py-md font-label text-label-lg text-on-primary lg:col-span-3" onClick={findBus} type="button"><Icon>my_location</Icon>Track Bus</button></div>}
-        </article></section>
-        <section aria-label="My Assigned Bus" className="flex flex-col gap-md"><div className="flex items-center justify-between"><h2 className="font-title text-title-lg">My Assigned Bus</h2><span className="font-body text-body-sm text-on-surface-variant">Morning Pickup • Boarding at Arappalayam</span></div><article className="flex flex-col justify-between gap-lg rounded-md border border-primary-container bg-surface p-xl shadow-sm lg:flex-row lg:items-center"><div className="flex flex-col gap-lg sm:flex-row sm:items-center"><div className="flex shrink-0 flex-col items-center justify-center rounded-md bg-primary px-lg py-md text-on-primary"><span className="font-headline text-headline-md">Bus {assignedBus?.bus_number || '12'}</span><span className="font-label text-label-sm">AC Coach</span></div><div><div className="flex flex-wrap items-center gap-sm"><h3 className="font-title text-title-lg">{assignedBus?.route || 'Periyar Bus Stand → College Campus'}</h3><span className="inline-flex items-center gap-xs rounded-full bg-live-green-container px-md py-xs font-label text-label-md text-on-live-green-container"><span className="h-2 w-2 animate-pulse rounded-full bg-live-green" />Running • {assignedBus?.status || 'On Time'}</span></div><div className="mt-xs flex flex-wrap gap-lg font-body text-body-md text-on-surface-variant"><span>Driver: {assignedBus?.driver}</span><span className="text-on-primary-container">Next Stop: Kalavasal • 4 mins away</span></div></div></div><Link className="flex shrink-0 items-center justify-center gap-sm rounded-md bg-primary px-xl py-md font-label text-label-lg text-on-primary" to={`/user/live-tracker/${assignedBus?.bus_number || '12'}`}><Icon>my_location</Icon>Open Live Tracker</Link></article></section>
-        <section aria-label="Recent and Favorite Routes" className="flex flex-col gap-md"><h2 className="font-title text-title-lg">Recent &amp; Favorite Routes</h2><div className="grid grid-cols-1 gap-lg md:grid-cols-3">{buses.slice(0, 3).map((bus) => <Link className="flex flex-col gap-md rounded-md border border-outline-variant bg-surface p-lg shadow-sm transition hover:border-primary" key={bus.id} to={`/user/live-tracker/${bus.bus_number}`}><div className="flex items-center justify-between"><span className="rounded bg-primary-tint px-sm py-xs font-mono text-mono-sm text-on-primary-container">Bus {bus.bus_number}</span><span className={`rounded-full px-sm py-0.5 font-label text-label-sm ${bus.status === 'Delayed' || bus.status === 'Maintenance' ? 'bg-delay-amber-container text-on-delay-amber-container' : bus.status === 'Inactive' ? 'bg-surface-container-high text-on-surface-variant' : 'bg-live-green-container text-on-live-green-container'}`}>{bus.status === 'Delayed' ? '6 mins late' : 'On Time'}</span></div><div><h3 className="font-title text-title-md">{bus.route}</h3><p className="font-body text-body-sm text-on-surface-variant">Morning: 07:50 AM • Evening: 04:30 PM</p></div></Link>)}</div></section>
+
+      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
+        <section className="text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">Bus routes made simple</p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Where is my bus?</h1>
+          <p className="mx-auto mt-3 max-w-xl text-base text-slate-600">Choose your starting point and destination to find buses and their stops.</p>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" id="search">
+          <form className="grid gap-4 sm:grid-cols-[1fr_auto_1fr]" onSubmit={findBuses}>
+            <label className="block text-sm font-medium text-slate-700">
+              Starting Point
+              <input
+                autoComplete="off"
+                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                list="known-stops"
+                onChange={(event) => updateText(event.target.value, 'from')}
+                placeholder="Search a bus stop"
+                required
+                value={fromText}
+              />
+            </label>
+            <button aria-label="Swap starting point and destination" className="mt-6 grid h-11 w-11 place-items-center justify-self-center rounded-full border border-slate-300 text-blue-700 hover:bg-blue-50 sm:mt-7" disabled={!from && !to} onClick={swap} type="button"><Icon>swap_horiz</Icon></button>
+            <label className="block text-sm font-medium text-slate-700">
+              Ending Point
+              <input
+                autoComplete="off"
+                className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                list="known-stops"
+                onChange={(event) => updateText(event.target.value, 'to')}
+                placeholder="Search a bus stop"
+                required
+                value={toText}
+              />
+            </label>
+            <datalist id="known-stops">{stopNames.map((name) => <option key={name} value={name} />)}</datalist>
+            <button className="flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-70 sm:col-span-3" disabled={searching || stopsLoading} type="submit">
+              {searching ? 'Searching…' : 'Find Buses'}
+            </button>
+          </form>
+          {stopsLoading && <p className="mt-4 text-sm text-slate-500" role="status">Loading bus stops…</p>}
+          {stopsError && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">Could not load bus stops: {stopsError}</p>}
+          {!stopsLoading && !stopsError && stops.length === 0 && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">No bus stops are available yet.</p>}
+          {searchError && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{searchError}</p>}
+        </section>
+
+        {results !== null && (
+          <section aria-live="polite" id="results">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <div><h2 className="text-xl font-bold">Available buses</h2><p className="mt-1 text-sm text-slate-600">{from?.name} <span aria-hidden="true">→</span> {to?.name}</p></div>
+              <span className="text-sm text-slate-500">{results.length} {results.length === 1 ? 'bus' : 'buses'} found</span>
+            </div>
+            {results.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center">
+                <h3 className="font-semibold text-slate-800">No buses found for this journey</h3>
+                <p className="mt-2 text-sm text-slate-600">Try different stops or check back after routes are added.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {results.map((match) => (
+                  <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" key={`${match.bus.id}-${match.route.id}`}>
+                    <header className="border-b border-slate-100 pb-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bus {match.bus.bus_number}</p>
+                          <h3 className="mt-1 text-lg font-bold text-slate-900">{match.bus.bus_name}</h3>
+                          <p className="mt-1 text-sm text-slate-600">{match.bus.bus_type} <span aria-hidden="true">·</span> {match.route.name}</p>
+                        </div>
+                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{match.bus.status}</span>
+                      </div>
+                    </header>
+                    <StopTimeline stops={match.route.stops} />
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
       </main>
+      <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">Route and schedule information is supplied by the transport administrator. No live GPS tracking is provided.</footer>
     </div>
   );
 }

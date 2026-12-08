@@ -8,8 +8,9 @@ require_once __DIR__ . '/../models/Route.php';
 require_once __DIR__ . '/../controllers/RouteController.php';
 
 api_run(static function (): void {
-    $user = require_auth();
-    $controller = new RouteController(Database::connection());
+    $db = Database::connection();
+    $user = request_organization($db);
+    $controller = new RouteController($db);
     $routeId = isset($_GET['id']) ? filter_var($_GET['id'], FILTER_VALIDATE_INT) : null;
     if (isset($_GET['id']) && $routeId === false) {
         json_response(['error' => 'Invalid route id'], 400);

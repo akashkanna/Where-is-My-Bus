@@ -5,53 +5,33 @@ final class AuthController
 {
     public function __construct(private PDO $db) {}
 
-    public function verifyOrganization(array $data): never
-    {
-        $code = trim((string) ($data['organization_code'] ?? ''));
-        if ($code === '') {
-            json_response(['error' => 'organization_code is required'], 422);
-        }
-        $organization = (new Organization($this->db))->findActiveByCode($code);
-        if ($organization === null) {
-            json_response(['error' => 'Organization not found'], 404);
-        }
-        json_response(['organization' => $organization]);
-    }
-
     public function login(array $data): never
     {
-        $code = trim((string) ($data['organization_code'] ?? ''));
-        $mobile = trim((string) ($data['mobile'] ?? ''));
-        $otp = (string) ($data['otp'] ?? '');
+        $adminId = trim((string) ($data['admin_id'] ?? ''));
         $password = (string) ($data['password'] ?? '');
-        $role = strtoupper(trim((string) ($data['role'] ?? '')));
-        if ($code === '' || $mobile === '' || ($otp === '' && $password === '') || !in_array($role, ['ADMIN', 'USER', 'DRIVER'], true)) {
-            json_response(['error' => 'Valid organization_code, mobile, role, and OTP or password are required'], 422);
-        }
-        if ($otp !== '') {
-            $expectedOtp = getenv('AUTH_OTP_CODE');
-            if ($expectedOtp === false || $expectedOtp === '') {
-                json_response(['error' => 'OTP verification is not configured on this server'], 503);
-            }
-            if (!hash_equals($expectedOtp, $otp)) {
-                json_response(['error' => 'Invalid organization code or OTP'], 401);
-            }
+        if (preg_match('/^[A-Za-z0-9._-]{3,60}$/', $adminId) !== 1 || $password === '' || strlen($password) > 1024) {
+            json_response(['error' => 'A valid Admin ID and password are required'], 422);
         }
 
-        $organization = (new Organization($this->db))->findActiveByCode($code);
-        $user = $organization === null ? null : (new User($this->db))->findForLogin((int) $organization['id'], $mobile);
-        if ($user === null || ($otp === '' && !password_verify($password, $user['password_hash']))) {
-            json_response(['error' => 'Invalid organization code or credentials'], 401);
+        $admins = new Admin($this->db);
+        $attemptKey = hash('sha256', strtolower($adminId) . '|' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+        if ($admins->isRateLimited($attemptKey)) {
+            json_response(['error' => 'Too many failed sign-in attempts. Try again in 15 minutes.'], 429);
         }
-        if ($role !== $user['role']) {
-            json_response(['error' => 'Selected role does not match this account'], 403);
+        $admin = $admins->findForLogin($adminId);
+        if ($admin === null || !password_verify($password, $admin['password_hash'])) {
+            $admins->recordFailedLogin($attemptKey);
+            json_response(['error' => 'Invalid Admin ID or password'], 401);
         }
+        $admins->clearFailedLogins($attemptKey);
 
         start_auth_session();
         session_regenerate_id(true);
-        unset($user['password_hash']);
-        $_SESSION['user'] = $user + ['organization_name' => $organization['name']];
-        json_response(['user' => $_SESSION['user']]);
+        unset($admin['password_hash']);
+        $_SESSION['user'] = $admin;
+        $_SESSION['authenticated_at'] = time();
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        json_response(['user' => $_SESSION['user'], 'csrf_token' => $_SESSION['csrf_token']]);
     }
 
     public function logout(): never

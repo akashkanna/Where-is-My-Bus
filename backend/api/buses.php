@@ -8,8 +8,9 @@ require_once __DIR__ . '/../models/Bus.php';
 require_once __DIR__ . '/../controllers/BusController.php';
 
 api_run(static function (): void {
-    $user = require_auth();
-    $controller = new BusController(Database::connection());
+    $db = Database::connection();
+    $user = request_organization($db);
+    $controller = new BusController($db);
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     $busId = isset($_GET['id']) ? filter_var($_GET['id'], FILTER_VALIDATE_INT) : null;
     if (isset($_GET['id']) && $busId === false) {

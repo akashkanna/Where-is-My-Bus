@@ -11,5 +11,5 @@ json_response([
     'name' => 'Bus Tracker API',
     'status' => 'ok',
     'version' => '1.0.0',
-    'endpoints' => ['/api/auth.php', '/api/buses.php', '/api/routes.php', '/api/trips.php', '/api/alerts.php'],
+    'endpoints' => ['/api/auth.php', '/api/buses.php', '/api/routes.php', '/api/stops.php', '/api/search.php'],
 ]);
