@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import Icon from './Icon.jsx';
+import Icon from './Icon.tsx';
 
 export default function DialogModal({ title, children, onClose }) {
   useEffect(() => {

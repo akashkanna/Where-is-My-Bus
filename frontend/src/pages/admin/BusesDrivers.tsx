@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import Icon from '../../components/Icon.jsx';
-import { useTransit } from '../../context/TransitContext.jsx';
-import { api } from '../../services/api.js';
+import Icon from '../../components/Icon.tsx';
+import { useTransit } from '../../context/TransitContext.tsx';
+import { api } from '../../services/api.ts';
 
 export default function BusesDrivers() {
   const { buses, setBuses, notify, navigate, adminSearch } = useTransit();

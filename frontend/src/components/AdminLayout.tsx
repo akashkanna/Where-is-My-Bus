@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import Icon from './Icon.jsx';
-import { useTransit } from '../context/TransitContext.jsx';
+import Icon from './Icon.tsx';
+import { useTransit } from '../context/TransitContext.tsx';
 
 const links = [
   ['/', 'dashboard', 'Dashboard (Live Fleet)'],
@@ -13,8 +13,9 @@ const links = [
 ];
 
 export default function AdminLayout() {
-  const { buses, user, navigate, setAlertsOpen, adminSearch, setAdminSearch } = useTransit();
+  const { buses, user, navigate, setUser, setAlertsOpen, adminSearch, setAdminSearch } = useTransit();
   const [profileOpen, setProfileOpen] = useState(false);
+  const signOut = () => { setUser(null); navigate('/login'); };
   return (
     <div className="admin-shell flex min-h-screen bg-surface-container">
       <aside className="admin-sidebar flex w-64 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface p-lg">
@@ -25,7 +26,7 @@ export default function AdminLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-lg border-b border-outline-variant bg-surface px-2xl py-md">
           <div className="flex min-w-0 flex-1 items-center gap-lg"><div className="shrink-0"><div className="font-title text-title-md">Thiagarajar College</div><div className="font-body text-body-sm text-on-surface-variant">Transport Operations</div></div><div className="relative w-full max-w-md"><Icon className="absolute left-md top-1/2 -translate-y-1/2 text-outline">search</Icon><input aria-label="Global search" className="w-full rounded-md border border-outline-variant bg-surface-container py-sm pl-3xl pr-md font-body text-body-md" onChange={(event) => setAdminSearch(event.target.value)} placeholder="Search buses, routes, drivers, or stops..." value={adminSearch} /></div></div>
-          <div className="flex shrink-0 items-center gap-md"><button className="inline-flex items-center gap-xs rounded-full bg-live-green-container px-md py-xs font-label text-label-md text-on-live-green-container" onClick={() => setAlertsOpen(true)} type="button"><span className="h-2 w-2 animate-pulse rounded-full bg-live-green" />{Math.max(14, buses.length)} Buses Live</button><div className="relative"><button className="flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container px-sm py-xs" onClick={() => setProfileOpen((value) => !value)} type="button"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary font-label text-label-md text-on-primary">SA</span><span className="font-label text-label-md">{user?.full_name || 'Suresh Kumar'}</span><Icon>expand_more</Icon></button>{profileOpen && <div className="absolute right-0 top-full z-30 mt-sm rounded-md border border-outline-variant bg-surface p-sm shadow-lg"><button className="whitespace-nowrap px-md py-sm font-label text-label-md" onClick={() => navigate('/user/home')} type="button">Switch to User View</button></div>}</div></div>
+          <div className="flex shrink-0 items-center gap-md"><button className="inline-flex items-center gap-xs rounded-full bg-live-green-container px-md py-xs font-label text-label-md text-on-live-green-container" onClick={() => setAlertsOpen(true)} type="button"><span className="h-2 w-2 animate-pulse rounded-full bg-live-green" />{Math.max(14, buses.length)} Buses Live</button><div className="relative"><button className="flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container px-sm py-xs" onClick={() => setProfileOpen((value) => !value)} type="button"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary font-label text-label-md text-on-primary">SA</span><span className="font-label text-label-md">{user?.full_name || 'Suresh Kumar'}</span><Icon>expand_more</Icon></button>{profileOpen && <div className="absolute right-0 top-full z-30 mt-sm flex min-w-max flex-col rounded-md border border-outline-variant bg-surface p-sm shadow-lg"><button className="whitespace-nowrap px-md py-sm text-left font-label text-label-md hover:bg-surface-container" onClick={() => navigate('/user/home')} type="button">Switch to User View</button><button className="whitespace-nowrap px-md py-sm text-left font-label text-label-md hover:bg-surface-container" onClick={signOut} type="button">Sign out</button></div>}</div></div>
         </header>
         <div className="flex-1"><Outlet /></div>
       </div>

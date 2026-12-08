@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import Icon from '../../components/Icon.jsx';
-import DriverQuickAlerts from '../../components/DriverQuickAlerts.jsx';
-import { useTransit } from '../../context/TransitContext.jsx';
-import { api } from '../../services/api.js';
+import Icon from '../../components/Icon.tsx';
+import DriverQuickAlerts from '../../components/DriverQuickAlerts.tsx';
+import { useTransit } from '../../context/TransitContext.tsx';
+import { api } from '../../services/api.ts';
 
 const formatDuration = (seconds) => `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 

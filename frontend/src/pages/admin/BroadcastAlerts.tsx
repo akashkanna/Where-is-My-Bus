@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useTransit } from '../../context/TransitContext.jsx';
+import { useTransit } from '../../context/TransitContext.tsx';
 
 export default function BroadcastAlerts() {
   const { alerts, addAlert, notify, adminSearch } = useTransit();

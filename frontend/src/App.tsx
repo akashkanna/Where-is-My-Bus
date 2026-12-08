@@ -1,26 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
-import { api } from './services/api.js';
-import { initialAlerts, initialBuses, initialSettings, initialUsers } from './data/mockData.js';
-import AlertsDrawer from './components/AlertsDrawer.jsx';
-import DialogModal from './components/DialogModal.jsx';
-import Toast from './components/Toast.jsx';
-import AlertPreferencesModal from './components/AlertPreferencesModal.jsx';
-import LoginPage from './pages/LoginPage.jsx';
-import UserHome from './pages/UserHome.jsx';
-import LiveTrackerPage from './pages/LiveTrackerPage.jsx';
-import AdminLayout from './components/AdminLayout.jsx';
-import FleetOverview from './pages/admin/FleetOverview.jsx';
-import RouteBuilder from './pages/admin/RouteBuilder.jsx';
-import BusesDrivers from './pages/admin/BusesDrivers.jsx';
-import ManageUsers from './pages/admin/ManageUsers.jsx';
-import BroadcastAlerts from './pages/admin/BroadcastAlerts.jsx';
-import AdminSettings from './pages/admin/AdminSettings.jsx';
-import DriverLayout from './components/DriverLayout.jsx';
-import DriverDashboard from './pages/driver/DriverDashboard.jsx';
-import DriverAlerts from './pages/driver/DriverAlerts.jsx';
-import UserAlertsPage from './pages/UserAlertsPage.jsx';
-import { TransitContext } from './context/TransitContext.jsx';
+import { api } from './services/api.ts';
+import { initialAlerts, initialBuses, initialSettings, initialUsers } from './data/mockData.ts';
+import AlertsDrawer from './components/AlertsDrawer.tsx';
+import DialogModal from './components/DialogModal.tsx';
+import Toast from './components/Toast.tsx';
+import AlertPreferencesModal from './components/AlertPreferencesModal.tsx';
+import LoginPage from './pages/LoginPage.tsx';
+import UserHome from './pages/UserHome.tsx';
+import LiveTrackerPage from './pages/LiveTrackerPage.tsx';
+import AdminLayout from './components/AdminLayout.tsx';
+import FleetOverview from './pages/admin/FleetOverview.tsx';
+import RouteBuilder from './pages/admin/RouteBuilder.tsx';
+import BusesDrivers from './pages/admin/BusesDrivers.tsx';
+import ManageUsers from './pages/admin/ManageUsers.tsx';
+import BroadcastAlerts from './pages/admin/BroadcastAlerts.tsx';
+import AdminSettings from './pages/admin/AdminSettings.tsx';
+import DriverLayout from './components/DriverLayout.tsx';
+import DriverDashboard from './pages/driver/DriverDashboard.tsx';
+import DriverAlerts from './pages/driver/DriverAlerts.tsx';
+import UserAlertsPage from './pages/UserAlertsPage.tsx';
+import { TransitContext } from './context/TransitContext.tsx';
 
 export default function App() {
   const navigate = useNavigate();
@@ -35,6 +35,7 @@ export default function App() {
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [preferencesStops, setPreferencesStops] = useState(initialBuses[0].stops);
+  const notificationTimer = useRef<number | undefined>(undefined);
   const [preferences, setPreferences] = useState(() => {
     try { return JSON.parse(localStorage.getItem('ct-preferences')) || { stop: 'Arappalayam', timing: 'two', push: true, delay: true }; }
     catch { return { stop: 'Arappalayam', timing: 'two', push: true, delay: true }; }
@@ -42,8 +43,8 @@ export default function App() {
 
   const notify = useCallback((message) => {
     setToast(message);
-    window.clearTimeout(notify.timeout);
-    notify.timeout = window.setTimeout(() => setToast(''), 3200);
+    if (notificationTimer.current !== undefined) window.clearTimeout(notificationTimer.current);
+    notificationTimer.current = window.setTimeout(() => setToast(''), 3200);
   }, []);
 
   const addAlert = useCallback(async (alert) => {

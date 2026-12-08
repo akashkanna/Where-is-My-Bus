@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Icon from '../components/Icon.jsx';
-import { useTransit } from '../context/TransitContext.jsx';
+import Icon from '../components/Icon.tsx';
+import { useTransit } from '../context/TransitContext.tsx';
 
 export default function UserHome() {
-  const { buses, setAlertsOpen, navigate, user, notify } = useTransit();
+  const { buses, setAlertsOpen, navigate, user, notify, setUser } = useTransit();
   const [mode, setMode] = useState('stops');
   const [from, setFrom] = useState('Arappalayam');
   const [to, setTo] = useState('Main Campus');
   const [busSearch, setBusSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-  const stops = [...new Set(buses.flatMap((bus) => bus.stops || []))];
+  const stops: string[] = [...new Set<string>(buses.flatMap((bus) => bus.stops || []))];
   const assignedBus = buses.find((bus) => bus.bus_number === '12') || buses[0];
   const findBus = () => {
     const match = buses.find((bus) => mode === 'bus'
@@ -21,13 +21,14 @@ export default function UserHome() {
     navigate(`/user/live-tracker/${match.bus_number}${reverse ? '?shift=evening' : ''}`);
   };
   const openAdmin = () => navigate('/admin');
+  const signOut = () => { setUser(null); navigate('/login'); };
   return (
     <div className="min-h-screen bg-surface-container">
       <header className="sticky top-0 z-20 border-b border-outline-variant bg-surface px-lg py-md lg:px-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-lg">
           <div className="flex items-center gap-md"><Link className="flex items-center gap-sm" to="/user/home"><span className="flex h-9 w-9 items-center justify-center rounded bg-primary text-on-primary"><Icon filled>directions_bus</Icon></span><span className="font-headline text-headline-md">CampusTransit</span></Link><span className="hidden rounded-full bg-primary-tint px-md py-xs font-label text-label-md text-on-primary-container sm:inline-flex">Thiagarajar College</span></div>
           <nav aria-label="Primary Navigation" className="hidden items-center gap-xs md:flex"><Link className="rounded-md px-md py-sm font-label text-label-lg text-on-surface-variant hover:bg-surface-container" to="/user/live-tracker/12">Track Bus</Link><Link className="rounded-md bg-primary-tint px-md py-sm font-label text-label-lg text-on-primary-container" to="/user/home">My Schedule</Link><Link className="rounded-md px-md py-sm font-label text-label-lg text-on-surface-variant hover:bg-surface-container" to="/user/alerts">Alerts</Link></nav>
-          <div className="flex items-center gap-md"><button aria-label="Open Alerts Drawer (3 unread)" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface-container hover:bg-surface-container-high" onClick={() => setAlertsOpen(true)} type="button"><Icon>notifications</Icon><span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-alert-red ring-2 ring-surface" /></button><div className="relative"><button aria-expanded={menuOpen} className="flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container px-sm py-xs" onClick={() => setMenuOpen((open) => !open)} type="button"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary font-label text-label-md text-on-primary">AK</span><span className="hidden font-label text-label-md sm:inline">{user?.full_name || 'Ananya Krishnan'}</span><Icon>expand_more</Icon></button>{menuOpen && <div className="absolute right-0 top-full z-30 mt-sm min-w-40 rounded-md border border-outline-variant bg-surface p-sm shadow-lg"><button className="w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container" onClick={openAdmin} type="button">Admin View</button><button className="w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container" onClick={() => navigate('/login')} type="button">Sign out</button></div>}</div><button className="hidden rounded-full border border-outline-variant bg-surface-container px-md py-sm font-label text-label-md sm:block" onClick={openAdmin} type="button">Admin View</button></div>
+          <div className="flex items-center gap-md"><button aria-label="Open Alerts Drawer (3 unread)" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface-container hover:bg-surface-container-high" onClick={() => setAlertsOpen(true)} type="button"><Icon>notifications</Icon><span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-alert-red ring-2 ring-surface" /></button><div className="relative"><button aria-expanded={menuOpen} className="flex items-center gap-sm rounded-full border border-outline-variant bg-surface-container px-sm py-xs" onClick={() => setMenuOpen((open) => !open)} type="button"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary font-label text-label-md text-on-primary">AK</span><span className="hidden font-label text-label-md sm:inline">{user?.full_name || 'Ananya Krishnan'}</span><Icon>expand_more</Icon></button>{menuOpen && <div className="absolute right-0 top-full z-30 mt-sm min-w-40 rounded-md border border-outline-variant bg-surface p-sm shadow-lg"><Link className="block w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container md:hidden" onClick={() => setMenuOpen(false)} to="/user/live-tracker/12">Track Bus</Link><Link className="block w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container md:hidden" onClick={() => setMenuOpen(false)} to="/user/home">My Schedule</Link><Link className="block w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container md:hidden" onClick={() => setMenuOpen(false)} to="/user/alerts">Alerts</Link><button className="w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container" onClick={openAdmin} type="button">Admin View</button><button className="w-full rounded px-md py-sm text-left font-label text-label-md hover:bg-surface-container" onClick={signOut} type="button">Sign out</button></div>}</div><button className="hidden rounded-full border border-outline-variant bg-surface-container px-md py-sm font-label text-label-md sm:block" onClick={openAdmin} type="button">Admin View</button></div>
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-xl px-lg py-2xl lg:px-2xl">

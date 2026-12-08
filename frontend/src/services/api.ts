@@ -1,9 +1,9 @@
-import { initialAlerts, initialBuses, initialSettings, initialUsers } from '../data/mockData.js';
+import { initialAlerts, initialBuses, initialSettings, initialUsers } from '../data/mockData.ts';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 const isNetworkFailure = (error) => error instanceof TypeError;
 
-async function request(path, options = {}) {
+async function request(path: string, options: RequestInit = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     credentials: 'include',
@@ -34,7 +34,7 @@ export const api = {
     { user: { full_name: credentials.role === 'DRIVER' ? 'Ravi Kumar' : credentials.role === 'ADMIN' ? 'Suresh Kumar' : 'Ananya Krishnan', role: credentials.role, organization_name: 'Thiagarajar College' }, demo: true },
   ),
   buses: () => useFallback(async () => data(await request('/api/buses.php')).map((bus) => {
-    const mock = initialBuses.find((item) => item.bus_number === String(bus.bus_number).padStart(2, '0')) || {};
+    const mock = initialBuses.find((item) => item.bus_number === String(bus.bus_number).padStart(2, '0')) || {} as Partial<(typeof initialBuses)[number]>;
     return {
       ...mock,
       ...bus,

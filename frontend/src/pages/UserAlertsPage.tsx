@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Icon from '../components/Icon.jsx';
-import { useTransit } from '../context/TransitContext.jsx';
+import Icon from '../components/Icon.tsx';
+import { useTransit } from '../context/TransitContext.tsx';
 
 export default function UserAlertsPage() {
   const { alerts } = useTransit();

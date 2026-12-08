@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Icon from './Icon.jsx';
+import Icon from './Icon.tsx';
 
 export default function AlertPreferencesModal({ open, stops, value, onSave, onClose }) {
   const [preferences, setPreferences] = useState(value);

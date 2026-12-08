@@ -1,5 +1,5 @@
-import DriverQuickAlerts from '../../components/DriverQuickAlerts.jsx';
-import { useTransit } from '../../context/TransitContext.jsx';
+import DriverQuickAlerts from '../../components/DriverQuickAlerts.tsx';
+import { useTransit } from '../../context/TransitContext.tsx';
 
 export default function DriverAlerts() {
   const { alerts, buses } = useTransit();

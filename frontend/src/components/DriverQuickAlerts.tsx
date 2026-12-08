@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useTransit } from '../context/TransitContext.jsx';
-import Icon from './Icon.jsx';
+import { useTransit } from '../context/TransitContext.tsx';
+import Icon from './Icon.tsx';
 
 function CustomMessageForm({ bus, onClose }) {
   const { addAlert, notify } = useTransit();

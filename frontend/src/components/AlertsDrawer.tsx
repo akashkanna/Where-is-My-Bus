@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Icon from './Icon.jsx';
+import Icon from './Icon.tsx';
 
 export default function AlertsDrawer({ open, alerts, onClose }) {
   const [filter, setFilter] = useState('all');

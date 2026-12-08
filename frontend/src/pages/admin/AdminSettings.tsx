@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useTransit } from '../../context/TransitContext.jsx';
-import { api } from '../../services/api.js';
+import { useTransit } from '../../context/TransitContext.tsx';
+import { api } from '../../services/api.ts';
 
 export default function AdminSettings() {
   const { settings, setSettings, notify } = useTransit();

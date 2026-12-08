@@ -1,8 +1,18 @@
-import { initialBuses } from '../data/mockData.js';
+import { initialBuses } from '../data/mockData.ts';
+
+type StopPin = { id: string; name: string; x: number; y: number };
+type FleetMapProps = {
+  buses?: typeof initialBuses;
+  selected?: string;
+  onSelect?: (bus: (typeof initialBuses)[number]) => void;
+  builder?: boolean;
+  stops?: StopPin[];
+  onDropStop?: (point: { x: number; y: number }) => void;
+};
 
 const positions = { '12': [310, 340], '07': [520, 390], '18': [180, 210], '04': [430, 130], '15': [640, 290] };
 
-export default function FleetMap({ buses = initialBuses, selected = '12', onSelect, builder = false, stops = [], onDropStop }) {
+export default function FleetMap({ buses = initialBuses, selected = '12', onSelect, builder = false, stops = [], onDropStop }: FleetMapProps) {
   const points = builder ? stops.map((stop) => [stop.x, stop.y]) : [[90, 520], [220, 415], [310, 340], [430, 265], [520, 210], [650, 135]];
   const dropPin = (event) => {
     if (!builder || !onDropStop) return;
@@ -19,7 +29,7 @@ export default function FleetMap({ buses = initialBuses, selected = '12', onSele
       {builder ? stops.map((stop, index) => <g key={stop.id} transform={`translate(${stop.x},${stop.y})`}><circle fill="#1A73E8" opacity=".14" r="18" /><circle fill="#1A73E8" r="8" stroke="#fff" strokeWidth="2.5" /><text fill="#191C1E" fontFamily="Inter" fontSize="11" fontWeight="600" x="12" y="4">{index + 1}. {stop.name}</text></g>) : buses.map((bus) => {
         const [x, y] = positions[bus.bus_number] || [310, 340];
         const color = selected === bus.bus_number ? '#1A73E8' : bus.status === 'Delayed' ? '#F9AB00' : '#1E8E3E';
-        return <g aria-label={`Bus ${bus.bus_number}`} className="cursor-pointer" key={bus.id} onClick={() => onSelect?.(bus)} role="button" tabIndex={0} transform={`translate(${x},${y})`}><circle fill={color} opacity=".22" r={selected === bus.bus_number ? 24 : 14} /><circle fill={color} r="13" stroke="#fff" strokeWidth="3" /><rect fill={color} height="20" rx="6" width="52" x="-26" y="-35" /><text fill="#fff" fontFamily="Source Code Pro" fontSize="11" fontWeight="600" x="-18" y="-21">Bus {bus.bus_number}</text></g>;
+        return <g aria-label={`Bus ${bus.bus_number}`} className="cursor-pointer" key={bus.id} onClick={() => onSelect?.(bus)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect?.(bus); } }} role="button" tabIndex={0} transform={`translate(${x},${y})`}><circle fill={color} opacity=".22" r={selected === bus.bus_number ? 24 : 14} /><circle fill={color} r="13" stroke="#fff" strokeWidth="3" /><rect fill={color} height="20" rx="6" width="52" x="-26" y="-35" /><text fill="#fff" fontFamily="Source Code Pro" fontSize="11" fontWeight="600" x="-18" y="-21">Bus {bus.bus_number}</text></g>;
       })}
     </svg>
   );
