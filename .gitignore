@@ -1,6 +1,10 @@
 .env
 backend/.env
 backend/vendor/
+web-app-single-reference.html
+frontend/node_modules/
+frontend/dist/
+node_modules/
 *.log
 .DS_Store
 Thumbs.db

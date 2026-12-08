@@ -5,9 +5,14 @@ final class TripController
 {
     public function __construct(private PDO $db) {}
 
-    public function active(array $user): never
+    public function active(array $user, string $shift = 'MORNING'): never
     {
-        json_response(['data' => (new Trip($this->db))->activeForOrganization((int) $user['organization_id'])]);
+        json_response(['data' => (new Trip($this->db))->activeForOrganization((int) $user['organization_id'], $shift)]);
+    }
+
+    public function assigned(array $user, string $shift): never
+    {
+        json_response(['data' => (new Trip($this->db))->todayForDriver((int) $user['organization_id'], (int) $user['id'], $shift)]);
     }
 
     public function transition(array $user, array $data): never

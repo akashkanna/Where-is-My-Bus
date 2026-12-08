@@ -11,9 +11,21 @@ api_run(static function (): void {
     $user = require_auth();
     $controller = new TripController(Database::connection());
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if ($method === 'GET' && ($_GET['action'] ?? '') === 'assigned') {
+        require_roles('DRIVER');
+        $shift = strtoupper((string) ($_GET['shift'] ?? 'MORNING'));
+        if (!in_array($shift, ['MORNING', 'EVENING'], true)) {
+            json_response(['error' => 'shift must be morning or evening'], 422);
+        }
+        $controller->assigned($user, $shift);
+    }
     if ($method === 'GET' && ($_GET['action'] ?? 'active') === 'active') {
-        require_roles('ADMIN', 'PASSENGER');
-        $controller->active($user);
+        require_roles('ADMIN', 'USER');
+        $shift = strtoupper((string) ($_GET['shift'] ?? 'MORNING'));
+        if (!in_array($shift, ['MORNING', 'EVENING'], true)) {
+            json_response(['error' => 'shift must be morning or evening'], 422);
+        }
+        $controller->active($user, $shift);
     }
     if ($method === 'POST' && ($_GET['action'] ?? '') === 'location') {
         require_roles('DRIVER');

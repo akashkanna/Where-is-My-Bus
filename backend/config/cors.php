@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$allowedOrigin = getenv('FRONTEND_ORIGIN') ?: 'http://127.0.0.1:8080';
+$allowedOrigin = getenv('FRONTEND_ORIGIN') ?: 'http://127.0.0.1:5173';
 $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
 header('Content-Type: application/json; charset=utf-8');

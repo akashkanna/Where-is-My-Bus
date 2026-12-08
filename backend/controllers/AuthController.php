@@ -22,17 +22,28 @@ final class AuthController
     {
         $code = trim((string) ($data['organization_code'] ?? ''));
         $mobile = trim((string) ($data['mobile'] ?? ''));
+        $otp = (string) ($data['otp'] ?? '');
         $password = (string) ($data['password'] ?? '');
-        if ($code === '' || $mobile === '' || $password === '') {
-            json_response(['error' => 'organization_code, mobile, and password are required'], 422);
+        $role = strtoupper(trim((string) ($data['role'] ?? '')));
+        if ($code === '' || $mobile === '' || ($otp === '' && $password === '') || !in_array($role, ['ADMIN', 'USER', 'DRIVER'], true)) {
+            json_response(['error' => 'Valid organization_code, mobile, role, and OTP or password are required'], 422);
+        }
+        if ($otp !== '') {
+            $expectedOtp = getenv('AUTH_OTP_CODE');
+            if ($expectedOtp === false || $expectedOtp === '') {
+                json_response(['error' => 'OTP verification is not configured on this server'], 503);
+            }
+            if (!hash_equals($expectedOtp, $otp)) {
+                json_response(['error' => 'Invalid organization code or OTP'], 401);
+            }
         }
 
         $organization = (new Organization($this->db))->findActiveByCode($code);
         $user = $organization === null ? null : (new User($this->db))->findForLogin((int) $organization['id'], $mobile);
-        if ($user === null || !password_verify($password, $user['password_hash'])) {
+        if ($user === null || ($otp === '' && !password_verify($password, $user['password_hash']))) {
             json_response(['error' => 'Invalid organization code or credentials'], 401);
         }
-        if (isset($data['role']) && strtoupper((string) $data['role']) !== $user['role']) {
+        if ($role !== $user['role']) {
             json_response(['error' => 'Selected role does not match this account'], 403);
         }
 

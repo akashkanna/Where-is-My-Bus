@@ -1,29 +1,17 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | Transit</title>
-  <link rel="stylesheet" href="assets/css/variables.css">
-  <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/layout.css">
-  <link rel="stylesheet" href="assets/css/passenger.css">
-</head>
-<body class="login-page">
-  <main class="login-shell">
-    <a class="brand" href="index.html"><span class="brand-mark">T</span><span>Transit<span class="brand-subtitle">Campus mobility</span></span></a>
-    <section class="card login-card">
-      <p class="eyebrow">WELCOME ABOARD</p>
-      <h1>Sign in to your network</h1>
-      <p class="muted">Track your organization's buses in real time.</p>
-      <form class="form-stack" action="#" method="get">
-        <label>Organization code<input name="organization_code" placeholder="e.g. NORTHSTAR" autocomplete="organization" required></label>
-        <label>Mobile number or password<input name="credential" placeholder="Enter your mobile or password" autocomplete="username" required></label>
-        <label>Your role<select name="role" required><option value="">Select a role</option><option>Passenger</option><option>Admin</option></select></label>
-        <button class="button button-primary button-block" type="submit">Continue</button>
-      </form>
-      <p class="fine-print">Access is provided by your school, college, or company.</p>
-    </section>
-  </main>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1A73E8" />
+    <title>CampusTransit — Live Campus &amp; Fleet Bus Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet" />
+  </head>
+  <body class="bg-surface-container text-on-background font-body antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

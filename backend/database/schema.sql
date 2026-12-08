@@ -16,7 +16,7 @@ CREATE TABLE users (
   full_name VARCHAR(160) NOT NULL,
   mobile VARCHAR(24) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('ADMIN', 'DRIVER', 'PASSENGER') NOT NULL,
+  role ENUM('ADMIN', 'USER', 'DRIVER') NOT NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_users_org_mobile (organization_id, mobile),
@@ -93,6 +93,7 @@ CREATE TABLE trips (
   route_id BIGINT UNSIGNED NOT NULL,
   bus_id BIGINT UNSIGNED NOT NULL,
   driver_user_id BIGINT UNSIGNED NOT NULL,
+  shift ENUM('MORNING', 'EVENING') NOT NULL DEFAULT 'MORNING',
   status ENUM('SCHEDULED', 'ACTIVE', 'COMPLETED', 'CANCELLED') NOT NULL DEFAULT 'SCHEDULED',
   started_at DATETIME NULL,
   ended_at DATETIME NULL,
@@ -146,4 +147,26 @@ CREATE TABLE alerts (
   CONSTRAINT fk_alerts_route FOREIGN KEY (route_id, organization_id) REFERENCES routes(id, organization_id) ON DELETE RESTRICT,
   CONSTRAINT fk_alerts_bus FOREIGN KEY (bus_id, organization_id) REFERENCES buses(id, organization_id) ON DELETE RESTRICT,
   CONSTRAINT fk_alerts_creator FOREIGN KEY (created_by, organization_id) REFERENCES users(id, organization_id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE user_profiles (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  organization_id BIGINT UNSIGNED NOT NULL,
+  bus_id BIGINT UNSIGNED NULL,
+  full_name VARCHAR(160) NOT NULL,
+  mobile VARCHAR(24) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_user_profiles_org_mobile (organization_id, mobile),
+  KEY idx_user_profiles_org_bus (organization_id, bus_id),
+  CONSTRAINT fk_user_profiles_organization FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_profiles_bus FOREIGN KEY (bus_id, organization_id) REFERENCES buses(id, organization_id) ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE organization_settings (
+  organization_id BIGINT UNSIGNED PRIMARY KEY,
+  organization_name VARCHAR(160) NOT NULL,
+  refresh_interval_seconds SMALLINT UNSIGNED NOT NULL DEFAULT 15,
+  announcements_enabled TINYINT(1) NOT NULL DEFAULT 1,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_organization_settings_organization FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

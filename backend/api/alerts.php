@@ -12,10 +12,11 @@ api_run(static function (): void {
     $controller = new AlertController(Database::connection());
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($method === 'GET') {
+        require_roles('ADMIN', 'USER', 'DRIVER');
         $controller->index($user);
     }
     if ($method === 'POST') {
-        require_roles('ADMIN');
+        require_roles('ADMIN', 'DRIVER');
         $controller->create($user, request_data());
     }
     json_response(['error' => 'Method not allowed'], 405);

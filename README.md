@@ -1,53 +1,75 @@
-# Bus Tracker Web
+# CampusTransit — Live Campus & Fleet Bus Tracker
 
-Decoupled, HTML/CSS-only passenger and admin web panels with a modular PHP 8+ REST API and MySQL schema. The frontend is static and can be replaced independently.
+React, Vite, Tailwind CSS frontend with a PHP 8+ REST API using PDO and MySQL. The frontend keeps the reference prototype usable with mock fleet data when the PHP server cannot be reached.
 
 ## Requirements
 
-- PHP 8.0+ with PDO MySQL enabled
-- MySQL 8.0+ (or a compatible MariaDB release)
-- A web server, or PHP's built-in development server
+- Node.js 20+
+- PHP 8.1+ with PDO MySQL
+- MySQL 8.0+ (or compatible MariaDB)
 
-## Setup (Windows / XAMPP / Laragon)
+## Database setup (PowerShell)
 
-Run the following from the `bus-tracker-web` directory. Import the schema from Command Prompt (or invoke the same command with `cmd.exe /c` in PowerShell):
+From the repository root, import the schema:
 
-```bat
-mysql -u root -p < backend\database\schema.sql
+```powershell
+cmd /c "mysql -u root -p < backend\database\schema.sql"
 ```
 
-The schema creates and selects the `bus_tracker` database. If `mysql` is not on `PATH`, use its full path, for example `C:\xampp\mysql\bin\mysql.exe`.
+Set database connection values in the PowerShell window that will run PHP (adjust credentials as necessary):
 
-Set connection variables in the server environment if your local MySQL settings differ from the defaults:
-
-```text
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_NAME=bus_tracker
-DB_USER=root
-DB_PASS=
+```powershell
+$env:DB_HOST = "127.0.0.1"
+$env:DB_PORT = "3306"
+$env:DB_NAME = "bus_tracker"
+$env:DB_USER = "root"
+$env:DB_PASS = ""
 ```
 
-Open a terminal in this directory and start the API:
+Create an active organization, users, routes, buses, and trips before signing in to the PHP-backed app. The API only returns data from the authenticated user's organization.
+
+Account roles are `ADMIN`, `USER`, and `DRIVER`. The frontend panels are available at `/admin`, `/user/home`, and `/driver/dashboard`; assign each driver to a bus and scheduled trip to enable trip control.
+
+## Run the PHP backend
+
+In a PowerShell terminal from the repository root:
 
 ```powershell
 php -S 127.0.0.1:8000 -t backend
 ```
 
-Health check: <http://127.0.0.1:8000/>. API endpoints are under `/api/`, for example `/api/routes.php`.
+Health check: <http://127.0.0.1:8000/>.
 
-In a second terminal, serve the static frontend:
+For local OTP testing only, set the same six-digit value as the frontend demo OTP before starting PHP:
 
 ```powershell
-php -S 127.0.0.1:8080 -t frontend
+$env:AUTH_OTP_CODE = "482916"
+php -S 127.0.0.1:8000 -t backend
 ```
 
-Open <http://127.0.0.1:8080/>. Serving it over HTTP (instead of opening the file directly) gives the API a stable allowed CORS origin.
+This setting is a shared local test code, not an OTP delivery service. Do not use it in production. Production login requires a real SMS/OTP provider, rate limiting, HTTPS, and appropriately configured secure PHP sessions.
 
-Alternatively, import `backend\database\schema.sql` using phpMyAdmin or the XAMPP/Laragon database UI.
+## Run the React frontend
 
-## API notes
+In a second PowerShell terminal from the repository root:
 
-The endpoints are starter scaffolding, not a production deployment. Configure an explicit CORS origin, TLS, secure session settings, authentication rate limiting, and operational error logging before deployment. Login uses PHP sessions; the role middleware provides the initial role guard. Seed organization, user, route, and bus records before using protected endpoints. GPS ingestion and ETA/geofence services are scaffolds to extend with your trip policies.
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-The frontend is static HTML/CSS and uses illustrative sample data; form submissions are not wired to API calls yet.
+Open <http://127.0.0.1:5173/>. Vite proxies `/api` requests to `http://127.0.0.1:8000`; the PHP CORS default allows the Vite origin. If PHP/MySQL is not available, requests that cannot reach the API use the included demo data so the UI remains interactive.
+
+## API endpoints
+
+- `POST /api/auth.php?action=login` — organization code, mobile number, OTP (or existing password-based login)
+- `GET|POST|PUT /api/buses.php` — fleet data and bus/driver updates
+- `GET|POST|PUT /api/routes.php` — routes and ordered stops
+- `GET /api/trips.php?action=assigned&shift=MORNING|EVENING` — assigned driver's daily trips
+- `GET|POST /api/trips.php` — active trip data; drivers start/end trips with `action=start|end` and send GPS updates with `action=location`
+- `GET|POST /api/alerts.php` — User alerts, driver broadcasts, and admin announcements
+- `GET|POST /api/users.php` — User profiles and bus assignments
+- `GET|PUT /api/settings.php` — organization settings
+
+The schema is for a fresh database. Configure a non-wildcard frontend origin, a real OTP provider, secure session settings, and production-grade operational controls before deployment.

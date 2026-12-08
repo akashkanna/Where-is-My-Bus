@@ -7,13 +7,14 @@ final class BusController
 
     public function index(array $user): never
     {
-        json_response(['data' => (new Bus($this->db))->listForOrganization((int) $user['organization_id'])]);
+        $driverId = ($user['role'] ?? '') === 'DRIVER' ? (int) $user['id'] : null;
+        json_response(['data' => (new Bus($this->db))->listForOrganization((int) $user['organization_id'], $driverId)]);
     }
 
     public function show(array $user, int $busId): never
     {
         $bus = (new Bus($this->db))->findForOrganization((int) $user['organization_id'], $busId);
-        if ($bus === null) {
+        if ($bus === null || (($user['role'] ?? '') === 'DRIVER' && (int) $bus['driver_user_id'] !== (int) $user['id'])) {
             json_response(['error' => 'Bus not found'], 404);
         }
         json_response(['data' => $bus]);
@@ -28,9 +29,18 @@ final class BusController
 
     public function update(array $user, int $busId, array $data): never
     {
-        $updated = (new Bus($this->db))->update((int) $user['organization_id'], $busId, $this->validatedData($data));
+        $model = new Bus($this->db);
+        $organizationId = (int) $user['organization_id'];
+        $driverName = array_key_exists('driver_name', $data) ? trim((string) $data['driver_name']) : null;
+        if ($driverName !== null && ($driverName === '' || preg_match('/^.{1,160}$/us', $driverName) !== 1)) {
+            json_response(['error' => 'driver_name must be between 1 and 160 characters'], 422);
+        }
+        $updated = $model->update($organizationId, $busId, $this->validatedData($data));
         if (!$updated) {
             json_response(['error' => 'Bus not found or no changes were made'], 404);
+        }
+        if ($driverName !== null && !$model->updateDriverName($organizationId, $busId, $driverName)) {
+            json_response(['error' => 'Bus has no assigned driver to update'], 409);
         }
         json_response(['message' => 'Bus updated']);
     }

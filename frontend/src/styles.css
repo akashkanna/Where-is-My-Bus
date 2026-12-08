@@ -1,0 +1,20 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; font-family: Inter, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #1A73E8; outline-offset: 2px; }
+.material-symbols-outlined { display: inline-flex; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 500; }
+.map-alt { filter: saturate(.65) brightness(.82); }
+.stop-item.dragging { opacity: .45; }
+.app-toast { position: fixed; z-index: 100; bottom: 24px; left: 50%; transform: translateX(-50%); max-width: 90vw; }
+@media (max-width: 760px) {
+  .admin-shell { display: block !important; }
+  .admin-sidebar { width: auto !important; min-height: auto !important; }
+  .tracker-content { grid-template-columns: 1fr !important; }
+  .tracker-map { min-height: 420px; }
+}
