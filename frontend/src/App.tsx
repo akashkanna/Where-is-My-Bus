@@ -4,6 +4,8 @@ import { api } from './services/api.ts';
 import Toast from './components/Toast.tsx';
 import AdminLogin from './pages/AdminLogin.tsx';
 import UserHome from './pages/UserHome.tsx';
+import SearchView from './pages/SearchView.tsx';
+import BusRouteDetails from './pages/BusRouteDetails.tsx';
 import AdminLayout from './components/AdminLayout.tsx';
 import AdminDashboard from './pages/admin/AdminDashboard.tsx';
 import BusManagement from './pages/admin/BusManagement.tsx';
@@ -65,7 +67,8 @@ export default function App() {
     <TransitContext.Provider value={value}>
       <Routes>
         <Route path="/" element={<UserHome />} />
-        <Route path="/search" element={<UserHome />} />
+        <Route path="/search" element={<SearchView />} />
+        <Route path="/bus/:busId" element={<BusRouteDetails />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminGate><AdminLayout /></AdminGate>}>
           <Route index element={<AdminDashboard />} />

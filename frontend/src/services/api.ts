@@ -110,6 +110,7 @@ export const api = {
   }),
   deleteStop: (id: number | string) => request<{ message: string }>(`/api/stops.php?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
   buses: () => data<Bus>('/api/buses.php'),
+  bus: async (id: number | string) => (await request<{ data: Bus }>(`/api/buses.php?id=${encodeURIComponent(id)}`)).data,
   saveBus: (bus: Omit<Bus, 'id' | 'route_name'>, id?: number | string) => request<{ id?: number; message?: string }>(`/api/buses.php${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
     method: id ? 'PUT' : 'POST',
     body: JSON.stringify(bus),

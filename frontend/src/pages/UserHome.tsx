@@ -1,15 +1,8 @@
 import { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.tsx';
-import { api, BusSearchResult, RouteStop, Stop } from '../services/api.ts';
-
-function formatTime(value: string | null) {
-  if (!value) return 'Not Available';
-  const [hoursText, minutes] = value.split(':');
-  const hours = Number(hoursText);
-  if (!Number.isInteger(hours) || hours < 0 || hours > 23 || !minutes) return 'Not Available';
-  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
-}
+import StopTimeline from '../components/StopTimeline.tsx';
+import { UserBottomNav, UserHeader } from '../components/UserNavigation.tsx';
+import { api, BusSearchResult, Stop } from '../services/api.ts';
 
 type StopPickerProps = {
   id: string;
@@ -119,39 +112,6 @@ function StopPicker({ id, label, value, selected, stops, onChange, onSelect }: S
   );
 }
 
-function StopTimeline({ stops }: { stops: RouteStop[] }) {
-  return (
-    <ol className="mt-6">
-      {stops.map((stop, index) => {
-        const isStart = index === 0;
-        const isEnd = index === stops.length - 1;
-        return (
-          <li className="relative flex min-h-24 gap-4 pb-7 last:min-h-0 last:pb-0" key={stop.stop_id}>
-            {!isEnd && <span aria-hidden="true" className="absolute left-[13px] top-7 h-full w-px bg-blue-200" />}
-            <span className={`relative z-10 mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-xs font-semibold ${isStart || isEnd ? 'border-blue-700 bg-blue-700 text-white' : 'border-blue-300 bg-white text-blue-700'}`}>{index + 1}</span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold text-slate-900">{stop.stop_name}</h3>
-                {isStart && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Start</span>}
-                {isEnd && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700">End</span>}
-              </div>
-              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
-                <span>Arrival: <strong className="font-medium text-slate-800">{formatTime(stop.arrival_time)}</strong></span>
-                <span>Departure: <strong className="font-medium text-slate-800">{formatTime(stop.departure_time)}</strong></span>
-              </div>
-              {(stop.legacy_morning_time || stop.legacy_evening_time) && (
-                <p className="mt-1 text-xs text-slate-500">
-                  Existing schedule: Morning {formatTime(stop.legacy_morning_time)} · Evening {formatTime(stop.legacy_evening_time)}
-                </p>
-              )}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 export default function UserHome() {
   const [stops, setStops] = useState<Stop[]>([]);
   const [stopsLoading, setStopsLoading] = useState(true);
@@ -218,20 +178,7 @@ export default function UserHome() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <Link className="flex items-center gap-3" to="/">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-700 text-white"><Icon filled>directions_bus</Icon></span>
-            <span className="text-lg font-bold tracking-tight sm:text-xl">Where Is My Bus</span>
-          </Link>
-          <nav aria-label="Main navigation" className="hidden items-center justify-between gap-2 text-sm md:flex">
-            <Link className="font-medium text-slate-600 hover:text-blue-700" to="/">Home</Link>
-            <a className="font-medium text-slate-600 hover:text-blue-700" href="#search">Search Buses</a>
-            <a className="font-medium text-slate-600 hover:text-blue-700" href="#results">Route Details</a>
-            <Link className="rounded-lg border border-slate-300 px-3 py-2 font-medium text-slate-700 hover:bg-slate-50" to="/admin/login">Admin</Link>
-          </nav>
-        </div>
-      </header>
+      <UserHeader />
 
       <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 pb-28 sm:px-6 sm:py-14 md:pb-14">
         <section className="text-center">
@@ -289,22 +236,7 @@ export default function UserHome() {
         )}
       </main>
       <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">Route and schedule information is supplied by the transport administrator. No live GPS tracking is provided.</footer>
-      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4">
-          <Link className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-600 active:bg-blue-50" to="/">
-            <Icon>home</Icon><span>Home</span>
-          </Link>
-          <a className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-600 active:bg-blue-50" href="#search">
-            <Icon>search</Icon><span>Search</span>
-          </a>
-          <a className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-600 active:bg-blue-50" href="#results">
-            <Icon>route</Icon><span>Routes</span>
-          </a>
-          <Link className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-600 active:bg-blue-50" to="/admin/login">
-            <Icon>admin_panel_settings</Icon><span>Admin</span>
-          </Link>
-        </div>
-      </nav>
+      <UserBottomNav active="home" />
     </div>
   );
 }
