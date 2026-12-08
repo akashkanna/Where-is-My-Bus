@@ -146,7 +146,7 @@ export default function RouteManagement() {
     <section>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-sm font-semibold text-blue-700">Routes</p><h2 className="mt-1 text-2xl font-bold">Manage routes and stops</h2><p className="mt-2 text-slate-600">Create routes, assign ordered stops, and enter schedules.</p></div>
-        <button className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50" onClick={() => setRoute(blankRoute())} type="button">New route</button>
+        <button className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50" onClick={() => setRoute(blankRoute())} type="button">New route</button>
       </div>
       {loading && <p className="mt-6 text-sm text-slate-500" role="status">Loading routes and stops…</p>}
       {error && <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">Could not load route data: {error}</p>}
@@ -159,7 +159,7 @@ export default function RouteManagement() {
                 {routes.map((item) => (
                   <li className="flex items-center justify-between gap-3 p-4" key={item.id}>
                     <div className="min-w-0"><p className="truncate font-medium">{item.name}</p><p className="mt-1 text-xs text-slate-500">{item.code} · {item.stop_count} stops</p></div>
-                    <div className="flex shrink-0 gap-3 text-sm"><button className="font-medium text-blue-700 hover:underline" onClick={() => void editRoute(item.id)} type="button">Edit</button><button className="font-medium text-red-700 hover:underline" onClick={() => void removeRoute(item)} type="button">Delete</button></div>
+                    <div className="grid shrink-0 grid-cols-2 gap-1 text-sm"><button className="min-h-11 min-w-12 rounded-lg px-2 font-medium text-blue-700 hover:bg-blue-50" onClick={() => void editRoute(item.id)} type="button">Edit</button><button className="min-h-11 min-w-12 rounded-lg px-2 font-medium text-red-700 hover:bg-red-50" onClick={() => void removeRoute(item)} type="button">Delete</button></div>
                   </li>
                 ))}
               </ul>
@@ -178,10 +178,10 @@ export default function RouteManagement() {
             <div className="mt-6 border-t border-slate-100 pt-5">
               <div className="flex flex-wrap items-center justify-between gap-3"><h4 className="font-semibold">Ordered route stops</h4><span className="text-xs text-slate-500">Arrival and departure times are optional</span></div>
               <div className="mt-3 flex gap-2">
-                <select aria-label="Select a stop to add" className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" onChange={(event) => setPendingStopId(event.target.value)} value={pendingStopId}>
+                <select aria-label="Select a stop to add" className="min-h-11 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" onChange={(event) => setPendingStopId(event.target.value)} value={pendingStopId}>
                   <option value="">Select a stop</option>{availableStops.map((stop) => <option key={stop.id} value={stop.id}>{stop.name}</option>)}
                 </select>
-                <button className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50" disabled={!pendingStopId} onClick={addStop} type="button">Add stop</button>
+                <button className="min-h-11 shrink-0 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50" disabled={!pendingStopId} onClick={addStop} type="button">Add stop</button>
               </div>
               {stops.length === 0 && <p className="mt-3 text-sm text-amber-700">Create bus stops before building a route.</p>}
               {route.stops.length === 0 ? <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No stops added. Add two or more stops to save this route.</p> : (
@@ -191,9 +191,9 @@ export default function RouteManagement() {
                       <div className="flex items-center gap-2">
                         <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700">{index + 1}</span>
                         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{stop.stop_name}</span>
-                        <button aria-label={`Move ${stop.stop_name} up`} className="rounded px-2 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40" disabled={index === 0} onClick={() => moveStop(index, -1)} type="button">↑</button>
-                        <button aria-label={`Move ${stop.stop_name} down`} className="rounded px-2 py-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40" disabled={index === route.stops.length - 1} onClick={() => moveStop(index, 1)} type="button">↓</button>
-                        <button aria-label={`Remove ${stop.stop_name}`} className="rounded px-2 py-1 text-red-700 hover:bg-red-50" onClick={() => setRoute((current) => ({ ...current, stops: current.stops.filter((item) => item.stop_id !== stop.stop_id) }))} type="button">×</button>
+                        <button aria-label={`Move ${stop.stop_name} up`} className="grid min-h-10 min-w-10 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-40" disabled={index === 0} onClick={() => moveStop(index, -1)} type="button">↑</button>
+                        <button aria-label={`Move ${stop.stop_name} down`} className="grid min-h-10 min-w-10 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 disabled:opacity-40" disabled={index === route.stops.length - 1} onClick={() => moveStop(index, 1)} type="button">↓</button>
+                        <button aria-label={`Remove ${stop.stop_name}`} className="grid min-h-10 min-w-10 shrink-0 place-items-center rounded-lg text-red-700 hover:bg-red-50" onClick={() => setRoute((current) => ({ ...current, stops: current.stops.filter((item) => item.stop_id !== stop.stop_id) }))} type="button">×</button>
                       </div>
                       <div className="mt-3 grid grid-cols-2 gap-3 pl-9">
                         <label className="text-xs font-medium text-slate-600">Arrival<input className="mt-1 w-full rounded-md border border-slate-300 px-2 py-2 text-sm text-slate-900" onChange={(event) => updateStop(index, 'arrival_time', event.target.value)} type="time" value={stop.arrival_time} /></label>
@@ -206,7 +206,7 @@ export default function RouteManagement() {
             </div>
             <div className="mt-5 flex justify-end gap-3 border-t border-slate-100 pt-4">
               {route.id && <button className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium" onClick={() => setRoute(blankRoute())} type="button">Cancel edit</button>}
-              <button className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : route.id ? 'Save changes' : 'Create route'}</button>
+              <button className="min-h-11 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60" disabled={saving} type="submit">{saving ? 'Saving…' : route.id ? 'Save changes' : 'Create route'}</button>
             </div>
           </form>
         </div>

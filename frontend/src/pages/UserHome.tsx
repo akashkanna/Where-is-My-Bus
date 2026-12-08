@@ -103,7 +103,7 @@ function StopPicker({ id, label, value, selected, stops, onChange, onSelect }: S
           ) : filteredStops.map((stop, index) => (
             <li
               aria-selected={selected?.id === stop.id}
-              className={`cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium ${activeIndex === index ? 'bg-blue-50 text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
+              className={`flex min-h-11 cursor-pointer items-center rounded-lg px-3 py-2.5 text-sm font-medium ${activeIndex === index ? 'bg-blue-50 text-blue-800' : 'text-slate-700 hover:bg-slate-50'}`}
               id={`${id}-option-${stop.id}`}
               key={stop.id}
               onClick={() => selectStop(stop)}
@@ -224,7 +224,7 @@ export default function UserHome() {
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-blue-700 text-white"><Icon filled>directions_bus</Icon></span>
             <span className="text-lg font-bold tracking-tight sm:text-xl">Where Is My Bus</span>
           </Link>
-          <nav aria-label="Main navigation" className="flex w-full items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs sm:w-auto sm:justify-end sm:border-0 sm:pt-0 sm:text-sm">
+          <nav aria-label="Main navigation" className="hidden items-center justify-between gap-2 text-sm md:flex">
             <Link className="font-medium text-slate-600 hover:text-blue-700" to="/">Home</Link>
             <a className="font-medium text-slate-600 hover:text-blue-700" href="#search">Search Buses</a>
             <a className="font-medium text-slate-600 hover:text-blue-700" href="#results">Route Details</a>
@@ -233,7 +233,7 @@ export default function UserHome() {
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-10 sm:px-6 sm:py-14">
+      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 pb-28 sm:px-6 sm:py-14 md:pb-14">
         <section className="text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">Bus routes made simple</p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Where is my bus?</h1>
@@ -289,6 +289,22 @@ export default function UserHome() {
         )}
       </main>
       <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">Route and schedule information is supplied by the transport administrator. No live GPS tracking is provided.</footer>
+      <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-4">
+          <Link className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-600 active:bg-blue-50" to="/">
+            <Icon>home</Icon><span>Home</span>
+          </Link>
+          <a className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-600 active:bg-blue-50" href="#search">
+            <Icon>search</Icon><span>Search</span>
+          </a>
+          <a className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-600 active:bg-blue-50" href="#results">
+            <Icon>route</Icon><span>Routes</span>
+          </a>
+          <Link className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium text-slate-600 active:bg-blue-50" to="/admin/login">
+            <Icon>admin_panel_settings</Icon><span>Admin</span>
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

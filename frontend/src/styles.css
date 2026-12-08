@@ -14,10 +14,19 @@
 }
 
 * { box-sizing: border-box; }
-html { min-width: 320px; scroll-behavior: smooth; }
-body { min-width: 320px; min-height: 100vh; margin: 0; }
-#root { min-height: 100vh; }
+html { min-width: 320px; overflow-x: hidden; scroll-behavior: smooth; }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+#root { min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
 button, input, select { font: inherit; }
+button, a, input, select { touch-action: manipulation; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
@@ -26,6 +35,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   outline-offset: 2px;
 }
 ::selection { background: #dbeafe; color: #172554; }
+
+@media (pointer: coarse) {
+  button, a, input, select { min-height: 44px; }
+  button { min-width: 44px; }
+  button:active:not(:disabled) { transform: scale(.97); }
+}
 
 .material-symbols-outlined {
   display: inline-flex;

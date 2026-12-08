@@ -34,13 +34,13 @@ export default function AdminDashboard() {
       {error && <p className="mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">Dashboard data is unavailable.</p>}
       {!counts && !error && <p className="mt-6 text-sm text-slate-500" role="status">Loading dashboard…</p>}
       {counts && (
-        <div className="mt-7 grid gap-4 sm:grid-cols-3">
+        <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           {[
             ['Buses', counts.buses, '/admin/buses'],
             ['Routes', counts.routes, '/admin/routes'],
             ['Bus stops', counts.stops, '/admin/stops'],
           ].map(([label, count, href]) => (
-            <a className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-300" href={String(href)} key={String(label)}>
+            <a className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-300 sm:p-5" href={String(href)} key={String(label)}>
               <span className="text-sm font-medium text-slate-500">{label}</span>
               <span className="mt-2 block text-3xl font-bold text-slate-900">{count}</span>
               <span className="mt-3 inline-block text-sm font-semibold text-blue-700">Manage {String(label).toLowerCase()} →</span>

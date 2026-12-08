@@ -116,7 +116,7 @@ export default function BusManagement() {
       {error && <p className="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">Could not load buses: {error}</p>}
       {!loading && !error && buses.length === 0 && <p className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">No buses yet. Add a bus to get started.</p>}
       {!loading && !error && buses.length > 0 && (
-        <div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="mt-6 hidden overflow-hidden rounded-xl border border-slate-200 bg-white lg:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr>{['Bus', 'Type', 'Registration', 'Route', 'Status', 'Actions'].map((heading) => <th className="px-4 py-3 font-semibold" key={heading}>{heading}</th>)}</tr></thead>
@@ -136,10 +136,34 @@ export default function BusManagement() {
           </div>
         </div>
       )}
+      {!loading && !error && buses.length > 0 && (
+        <div className="mt-4 grid gap-3 lg:hidden">
+          {buses.map((bus) => (
+            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" key={bus.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="truncate font-semibold text-slate-900">{bus.bus_number}</h3>
+                  <p className="mt-1 break-words text-sm text-slate-600">{bus.bus_name}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{bus.status}</span>
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-slate-100 pt-3 text-sm">
+                <div><dt className="text-xs text-slate-500">Type</dt><dd className="mt-0.5 break-words font-medium text-slate-800">{bus.bus_type}</dd></div>
+                <div><dt className="text-xs text-slate-500">Registration</dt><dd className="mt-0.5 break-words font-medium text-slate-800">{bus.registration_number || '—'}</dd></div>
+                <div className="col-span-2"><dt className="text-xs text-slate-500">Route</dt><dd className="mt-0.5 break-words font-medium text-slate-800">{bus.route_name || 'Not assigned'}</dd></div>
+              </dl>
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+                <button className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium text-blue-700 hover:bg-blue-50" onClick={() => startEdit(bus)} type="button">Edit</button>
+                <button className="min-h-11 rounded-lg border border-red-200 px-3 text-sm font-medium text-red-700 hover:bg-red-50" onClick={() => void remove(bus)} type="button">Delete</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
 
       {dialogOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialogOpen(false); }}>
-          <form className="my-auto w-full max-w-xl rounded-2xl bg-white p-5 shadow-xl sm:p-7" onSubmit={save}>
+        <div className="fixed inset-0 z-50 grid items-end overflow-y-auto bg-slate-950/40 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setDialogOpen(false); }}>
+          <form className="max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:my-auto sm:max-w-xl sm:rounded-2xl sm:p-7" onSubmit={save}>
             <div className="mb-5 flex items-center justify-between"><h3 className="text-xl font-bold">{editing ? 'Edit bus' : 'Add bus'}</h3><button aria-label="Close dialog" className="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100" onClick={() => setDialogOpen(false)} type="button">×</button></div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium">Bus number<input className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5" maxLength={40} onChange={(event) => setField('bus_number', event.target.value)} required value={form.bus_number} /></label>
