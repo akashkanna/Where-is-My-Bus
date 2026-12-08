@@ -14,7 +14,11 @@ async function request(path: string, options: RequestInit = {}) {
     throw new TypeError('The PHP API server is unavailable');
   }
   const payload = response.status === 204 ? {} : await response.json();
-  if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
+  if (!response.ok) {
+    const error = new Error(payload.error || `Request failed (${response.status})`) as Error & { status: number };
+    error.status = response.status;
+    throw error;
+  }
   return payload;
 }
 
@@ -29,22 +33,33 @@ async function useFallback(task, fallback) {
 
 const data = (payload) => payload.data ?? [];
 export const api = {
+  currentUser: async () => {
+    try {
+      return await request('/api/auth.php?action=me');
+    } catch (error) {
+      if (error.status === 401 || isNetworkFailure(error)) return { user: null };
+      throw error;
+    }
+  },
   login: (credentials) => useFallback(
     () => request('/api/auth.php?action=login', { method: 'POST', body: JSON.stringify(credentials) }),
     { user: { full_name: credentials.role === 'DRIVER' ? 'Ravi Kumar' : credentials.role === 'ADMIN' ? 'Suresh Kumar' : 'Ananya Krishnan', role: credentials.role, organization_name: 'Thiagarajar College' }, demo: true },
   ),
+  logout: () => useFallback(
+    () => request('/api/auth.php?action=logout', { method: 'POST' }),
+    { message: 'Logged out locally' },
+  ),
   buses: () => useFallback(async () => data(await request('/api/buses.php')).map((bus) => {
-    const mock = initialBuses.find((item) => item.bus_number === String(bus.bus_number).padStart(2, '0')) || {} as Partial<(typeof initialBuses)[number]>;
     return {
-      ...mock,
       ...bus,
-      id: bus.id ?? mock.id,
+      id: bus.id,
       bus_number: String(bus.bus_number).padStart(2, '0'),
-      route: bus.route_name || mock.route,
-      driver: bus.driver_name || mock.driver,
-      speed: bus.speed ?? mock.speed ?? 0,
-      stops: bus.stops || mock.stops || ['Main Campus'],
-      status: bus.status === 'ACTIVE' ? 'On Time' : bus.status === 'Delayed' ? 'Delayed' : mock.status || bus.status,
+      route: bus.route_name || 'Route not assigned',
+      driver: bus.driver_name || 'Unassigned',
+      speed: Number(bus.speed ?? 0),
+      stops: Array.isArray(bus.stops) ? bus.stops : [],
+      api_status: bus.status,
+      status: bus.status === 'ACTIVE' ? 'On Time' : bus.status === 'MAINTENANCE' ? 'Maintenance' : bus.status === 'INACTIVE' ? 'Inactive' : bus.status === 'Delayed' ? 'Delayed' : bus.status || 'Inactive',
     };
   }), initialBuses),
   updateBus: (id, bus) => useFallback(
@@ -100,6 +115,7 @@ export const api = {
     { message: 'Published locally', data: { ...alert, id: `local-${Date.now()}`, time: 'Just now' } },
   ),
   users: () => useFallback(async () => data(await request('/api/users.php')), initialUsers),
+  drivers: () => useFallback(async () => data(await request('/api/users.php?type=drivers')), []),
   addUser: (user) => useFallback(
     () => request('/api/users.php', { method: 'POST', body: JSON.stringify(user) }),
     { message: 'Added locally', data: { ...user, id: `local-${Date.now()}` } },

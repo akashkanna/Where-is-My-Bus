@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import Icon from './Icon.tsx';
 import { useTransit } from '../context/TransitContext.tsx';
+import { api } from '../services/api.ts';
 
 const links = [
   ['/driver/dashboard', 'dashboard', 'Dashboard'],
@@ -10,7 +11,11 @@ const links = [
 
 export default function DriverLayout() {
   const { user, navigate, setUser } = useTransit();
-  const signOut = () => { setUser(null); navigate('/login'); };
+  const signOut = async () => {
+    try { await api.logout(); } catch { /* Always clear local auth state if the API session has already expired. */ }
+    setUser(null);
+    navigate('/login');
+  };
   return (
     <div className="min-h-screen bg-surface-container">
       <header className="sticky top-0 z-20 border-b border-outline-variant bg-surface px-lg py-md">

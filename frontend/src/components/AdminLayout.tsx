@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import Icon from './Icon.tsx';
 import { useTransit } from '../context/TransitContext.tsx';
+import { api } from '../services/api.ts';
 
 const links = [
   ['/', 'dashboard', 'Dashboard (Live Fleet)'],
@@ -15,7 +16,11 @@ const links = [
 export default function AdminLayout() {
   const { buses, user, navigate, setUser, setAlertsOpen, adminSearch, setAdminSearch } = useTransit();
   const [profileOpen, setProfileOpen] = useState(false);
-  const signOut = () => { setUser(null); navigate('/login'); };
+  const signOut = async () => {
+    try { await api.logout(); } catch { /* Always clear local auth state if the API session has already expired. */ }
+    setUser(null);
+    navigate('/login');
+  };
   return (
     <div className="admin-shell flex min-h-screen bg-surface-container">
       <aside className="admin-sidebar flex w-64 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface p-lg">

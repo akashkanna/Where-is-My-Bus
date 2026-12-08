@@ -20,7 +20,16 @@ import DriverLayout from './components/DriverLayout.tsx';
 import DriverDashboard from './pages/driver/DriverDashboard.tsx';
 import DriverAlerts from './pages/driver/DriverAlerts.tsx';
 import UserAlertsPage from './pages/UserAlertsPage.tsx';
-import { TransitContext } from './context/TransitContext.tsx';
+import { TransitContext, useTransit } from './context/TransitContext.tsx';
+
+function RoleGate({ roles, children }) {
+  const { user, sessionReady } = useTransit();
+  if (!sessionReady) return <div className="p-xl font-body text-body-md text-on-surface-variant" role="status">Checking your session…</div>;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.demo || roles.includes(user.role)) return children;
+  const destination = user.role === 'ADMIN' ? '/admin' : user.role === 'DRIVER' ? '/driver/dashboard' : '/user/home';
+  return <Navigate to={destination} replace />;
+}
 
 export default function App() {
   const navigate = useNavigate();
@@ -30,6 +39,7 @@ export default function App() {
   const [settings, setSettings] = useState(initialSettings);
   const [adminSearch, setAdminSearch] = useState('');
   const [user, setUser] = useState(null);
+  const [sessionReady, setSessionReady] = useState(false);
   const [toast, setToast] = useState('');
   const [dialog, setDialog] = useState(null);
   const [alertsOpen, setAlertsOpen] = useState(false);
@@ -47,6 +57,37 @@ export default function App() {
     notificationTimer.current = window.setTimeout(() => setToast(''), 3200);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const restoreSession = async () => {
+      try {
+        const result = await api.currentUser();
+        if (!active) return;
+        if (result.user) {
+          setUser({ ...result.user, demo: false });
+          const [loadedBuses, loadedAlerts] = await Promise.all([api.buses(), api.alerts()]);
+          if (active) {
+            setBuses(loadedBuses);
+            setAlerts(loadedAlerts);
+          }
+          if (result.user.role === 'ADMIN') {
+            const [loadedUsers, loadedSettings] = await Promise.all([api.users(), api.settings()]);
+            if (active) {
+              setUsers(loadedUsers);
+              setSettings(loadedSettings);
+            }
+          }
+        }
+      } catch (error) {
+        if (active) notify(`Could not restore the backend session: ${error.message}`);
+      } finally {
+        if (active) setSessionReady(true);
+      }
+    };
+    void restoreSession();
+    return () => { active = false; };
+  }, [notify]);
+
   const addAlert = useCallback(async (alert) => {
     try {
       const result = await api.publishAlert(alert);
@@ -62,36 +103,40 @@ export default function App() {
   useEffect(() => {
     if (!user || user.demo) return undefined;
     let active = true;
-    const refreshAlerts = async () => {
+    const refreshBackendData = async () => {
       try {
-        const latest = await api.alerts();
-        if (active) setAlerts(latest);
+        const [latestBuses, latestAlerts] = await Promise.all([api.buses(), api.alerts()]);
+        if (active) {
+          setBuses(latestBuses);
+          setAlerts(latestAlerts);
+        }
       } catch (error) {
-        if (active) notify(`Could not refresh alerts: ${error.message}`);
+        if (active) notify(`Could not refresh transport data: ${error.message}`);
       }
     };
-    const timer = window.setInterval(refreshAlerts, 5000);
+    const refreshInterval = Math.max(1, Number(settings.refresh) || 15) * 1000;
+    const timer = window.setInterval(refreshBackendData, refreshInterval);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, [user, notify]);
+  }, [user, settings.refresh, notify]);
 
   const value = useMemo(() => ({
-    buses, setBuses, alerts, setAlerts, users, setUsers, settings, setSettings, adminSearch, setAdminSearch, user, setUser,
+    buses, setBuses, alerts, setAlerts, users, setUsers, settings, setSettings, adminSearch, setAdminSearch, user, setUser, sessionReady,
     notify, addAlert, setDialog, setAlertsOpen, setPreferencesOpen, preferencesStops, setPreferencesStops, preferences, setPreferences,
     navigate,
-  }), [buses, alerts, users, settings, adminSearch, user, notify, addAlert, preferences, preferencesStops, navigate]);
+  }), [buses, alerts, users, settings, adminSearch, user, sessionReady, notify, addAlert, preferences, preferencesStops, navigate]);
 
   return (
     <TransitContext.Provider value={value}>
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/user/home" element={<UserHome />} />
+        <Route path="/user/home" element={<RoleGate roles={['USER', 'ADMIN']}><UserHome /></RoleGate>} />
         <Route path="/user/live-tracker/:busId?" element={<LiveTrackerPage />} />
-        <Route path="/user/alerts" element={<UserAlertsPage />} />
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route path="/user/alerts" element={<RoleGate roles={['USER', 'ADMIN']}><UserAlertsPage /></RoleGate>} />
+        <Route path="/admin" element={<RoleGate roles={['ADMIN']}><AdminLayout /></RoleGate>}>
           <Route index element={<FleetOverview />} />
           <Route path="builder" element={<RouteBuilder />} />
           <Route path="buses-drivers" element={<BusesDrivers />} />
@@ -99,7 +144,7 @@ export default function App() {
           <Route path="broadcast-alerts" element={<BroadcastAlerts />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
-        <Route path="/driver" element={<DriverLayout />}>
+        <Route path="/driver" element={<RoleGate roles={['DRIVER']}><DriverLayout /></RoleGate>}>
           <Route index element={<Navigate to="/driver/dashboard" replace />} />
           <Route path="dashboard" element={<DriverDashboard />} />
           <Route path="trip" element={<DriverDashboard />} />

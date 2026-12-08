@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.tsx';
 import { useTransit } from '../context/TransitContext.tsx';
@@ -7,7 +7,7 @@ import { api } from '../services/api.ts';
 const fieldClass = 'w-full rounded bg-surface-container border border-outline-variant px-md py-md font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary';
 
 export default function LoginPage() {
-  const { setUser, setBuses, setAlerts, setUsers, setSettings, notify, navigate } = useTransit();
+  const { setUser, setBuses, setAlerts, setUsers, setSettings, notify, navigate, user, sessionReady } = useTransit();
   const [role, setRole] = useState('USER');
   const [organizationCode, setOrganizationCode] = useState('TCE-2026');
   const [mobile, setMobile] = useState('+91 98421 55410');
@@ -15,6 +15,11 @@ export default function LoginPage() {
   const [sent, setSent] = useState(true);
   const [remaining, setRemaining] = useState(45);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!sessionReady || !user) return;
+    navigate(user.role === 'ADMIN' ? '/admin' : user.role === 'DRIVER' ? '/driver/dashboard' : '/user/home', { replace: true });
+  }, [sessionReady, user, navigate]);
 
   const sendOtp = () => {
     if (!/^[+\d\s-]{8,20}$/.test(mobile.trim())) {

@@ -28,7 +28,7 @@ export default function FleetMap({ buses = initialBuses, selected = '12', onSele
       {points.length > 1 && <polyline fill="none" points={points.map(([x, y]) => `${x},${y}`).join(' ')} stroke="#1A73E8" strokeLinecap="round" strokeLinejoin="round" strokeWidth="5" />}
       {builder ? stops.map((stop, index) => <g key={stop.id} transform={`translate(${stop.x},${stop.y})`}><circle fill="#1A73E8" opacity=".14" r="18" /><circle fill="#1A73E8" r="8" stroke="#fff" strokeWidth="2.5" /><text fill="#191C1E" fontFamily="Inter" fontSize="11" fontWeight="600" x="12" y="4">{index + 1}. {stop.name}</text></g>) : buses.map((bus) => {
         const [x, y] = positions[bus.bus_number] || [310, 340];
-        const color = selected === bus.bus_number ? '#1A73E8' : bus.status === 'Delayed' ? '#F9AB00' : '#1E8E3E';
+        const color = selected === bus.bus_number ? '#1A73E8' : bus.status === 'Delayed' || bus.status === 'Maintenance' ? '#F9AB00' : bus.status === 'Inactive' ? '#747779' : '#1E8E3E';
         return <g aria-label={`Bus ${bus.bus_number}`} className="cursor-pointer" key={bus.id} onClick={() => onSelect?.(bus)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect?.(bus); } }} role="button" tabIndex={0} transform={`translate(${x},${y})`}><circle fill={color} opacity=".22" r={selected === bus.bus_number ? 24 : 14} /><circle fill={color} r="13" stroke="#fff" strokeWidth="3" /><rect fill={color} height="20" rx="6" width="52" x="-26" y="-35" /><text fill="#fff" fontFamily="Source Code Pro" fontSize="11" fontWeight="600" x="-18" y="-21">Bus {bus.bus_number}</text></g>;
       })}
     </svg>
