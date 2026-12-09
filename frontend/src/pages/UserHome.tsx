@@ -1,4 +1,5 @@
 import { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
+import BusBoardingHeader from '../components/BusBoardingHeader.tsx';
 import Icon from '../components/Icon.tsx';
 import StopTimeline from '../components/StopTimeline.tsx';
 import { UserBottomNav, UserHeader } from '../components/UserNavigation.tsx';
@@ -217,16 +218,16 @@ export default function UserHome() {
               <div className="space-y-4">
                 {results.map((match) => (
                   <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" key={`${match.bus.id}-${match.route.id}`}>
-                    <header className="border-b border-slate-100 pb-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bus {match.bus.bus_number}</p>
-                          <h3 className="mt-1 text-lg font-bold text-slate-900">{match.bus.bus_name}</h3>
-                          <p className="mt-1 text-sm text-slate-600">{match.bus.bus_type} <span aria-hidden="true">·</span> {match.route.name}</p>
+                    <BusBoardingHeader busId={match.bus.id}>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <p className="break-words text-xs font-semibold uppercase tracking-wide text-slate-500">Bus {match.bus.bus_number}</p>
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{match.bus.status}</span>
                         </div>
-                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{match.bus.status}</span>
+                        <h3 className="mt-1 break-words text-lg font-bold text-slate-900">{match.bus.bus_name}</h3>
+                        <p className="mt-1 break-words text-sm text-slate-600">{match.bus.bus_type} <span aria-hidden="true">·</span> {match.route.name}</p>
                       </div>
-                    </header>
+                    </BusBoardingHeader>
                     <StopTimeline stops={match.route.stops} />
                   </article>
                 ))}
