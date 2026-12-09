@@ -2,10 +2,13 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, Bus, RouteSummary } from '../../services/api.ts';
 import { useTransit } from '../../context/TransitContext.tsx';
 
+const presetBusTypes = ['University', 'Contract'];
+
 type BusForm = {
   bus_number: string;
   bus_name: string;
-  bus_type: string;
+  busType: string;
+  customBusType: string;
   registration_number: string;
   capacity: string;
   status: Bus['status'];
@@ -15,7 +18,8 @@ type BusForm = {
 const blankBus = (): BusForm => ({
   bus_number: '',
   bus_name: '',
-  bus_type: '',
+  busType: '',
+  customBusType: '',
   registration_number: '',
   capacity: '0',
   status: 'ACTIVE',
@@ -56,12 +60,14 @@ export default function BusManagement() {
   };
 
   const startEdit = (bus: Bus) => {
+    const isCustomType = bus.bus_type !== '' && !presetBusTypes.includes(bus.bus_type);
     setEditing(bus);
     setDialogOpen(true);
     setForm({
       bus_number: bus.bus_number,
       bus_name: bus.bus_name,
-      bus_type: bus.bus_type,
+      busType: isCustomType ? 'Other' : bus.bus_type,
+      customBusType: isCustomType ? bus.bus_type : '',
       registration_number: bus.registration_number || '',
       capacity: String(bus.capacity),
       status: bus.status,
@@ -76,7 +82,7 @@ export default function BusManagement() {
       await api.saveBus({
         bus_number: form.bus_number.trim(),
         bus_name: form.bus_name.trim(),
-        bus_type: form.bus_type.trim(),
+        bus_type: form.busType === 'Other' ? form.customBusType.trim() : form.busType,
         registration_number: form.registration_number.trim() || null,
         capacity: Number(form.capacity),
         status: form.status,
@@ -168,8 +174,21 @@ export default function BusManagement() {
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium">Bus number<input className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5" maxLength={40} onChange={(event) => setField('bus_number', event.target.value)} required value={form.bus_number} /></label>
               <label className="text-sm font-medium">Bus name<input className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5" maxLength={120} onChange={(event) => setField('bus_name', event.target.value)} required value={form.bus_name} /></label>
-              <label className="text-sm font-medium">Bus type<input className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5" maxLength={80} onChange={(event) => setField('bus_type', event.target.value)} placeholder="e.g. Standard" required value={form.bus_type} /></label>
+              <label className="text-sm font-medium">
+                Bus type
+                <select className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" onChange={(event) => setField('busType', event.target.value)} required value={form.busType}>
+                  <option value="" disabled>Select bus type</option>
+                  {presetBusTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+                  <option value="Other">Other</option>
+                </select>
+              </label>
               <label className="text-sm font-medium">Registration number<input className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5" maxLength={40} onChange={(event) => setField('registration_number', event.target.value)} value={form.registration_number} /></label>
+              {form.busType === 'Other' && (
+                <label className="text-sm font-medium sm:col-span-2">
+                  Custom bus type
+                  <input className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5" maxLength={80} onChange={(event) => setField('customBusType', event.target.value)} pattern=".*\S.*" required title="Enter a bus type with at least one non-space character" value={form.customBusType} />
+                </label>
+              )}
               <label className="text-sm font-medium">Capacity<input className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5" min="0" onChange={(event) => setField('capacity', event.target.value)} required type="number" value={form.capacity} /></label>
               <label className="text-sm font-medium">Status<select className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" onChange={(event) => setField('status', event.target.value as BusForm['status'])} value={form.status}><option value="ACTIVE">Active</option><option value="MAINTENANCE">Maintenance</option><option value="INACTIVE">Inactive</option></select></label>
               <label className="text-sm font-medium sm:col-span-2">Assigned route<select className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5" onChange={(event) => setField('route_id', event.target.value)} value={form.route_id}><option value="">Not assigned</option>{routes.map((route) => <option key={route.id} value={route.id}>{route.name}</option>)}</select></label>

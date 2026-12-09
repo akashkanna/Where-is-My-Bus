@@ -10,84 +10,119 @@ A public bus-search application with a separately authenticated admin console. T
 - Route search returns active buses whose ordered route stops contain the requested start and destination. The response includes intermediate stops and only database-supplied schedule times.
 - The previous driver, trip/GPS, alerts, passenger-profile, and organization-settings modules have been removed from the application. No simulation or live-location claim remains.
 
-## Requirements
+## Run locally on Windows
 
-- Node.js 20+
-- PHP 8.1+ with PDO MySQL
-- MySQL 8.0+ or compatible MariaDB
+Use PowerShell from the repository root, the folder containing `frontend` and `backend`. You need Node.js 20 or newer with npm, PHP 8.1 or newer with `pdo_mysql`, and MySQL 8.0 or compatible MariaDB. These commands use the default XAMPP installation path. If you installed PHP and MySQL separately, use the paths to your `php` and `mysql` executables.
 
-## Database setup
+### 1. Start MySQL and check the tools
 
-Configure the connection variables in the PowerShell terminal that will run PHP:
+Start **MySQL** from the XAMPP Control Panel or start your existing database service. The PHP development server serves the API on port `8000`, so XAMPP Apache is optional.
 
 ```powershell
-$env:DB_HOST = "127.0.0.1"
-$env:DB_PORT = "3306"
-$env:DB_NAME = "bus_tracker"
-$env:DB_USER = "root"
-$env:DB_PASS = ""
+$php = 'C:\xampp\php\php.exe'
+$mysql = 'C:\xampp\mysql\bin\mysql.exe'
+node --version
+npm --version
+& $php --version
+& $php -m | Select-String '^pdo_mysql$'
 ```
 
-For a new database, import the simplified schema. It does not insert sample routes, buses, or stops; add only records confirmed for your organization.
+The last command should print `pdo_mysql`. If the database uses a different port or user, use those values in the MySQL client and in the PHP settings in step 3. Add `--password` to the MySQL client command if your account requires a password.
+
+### 2. Prepare the database
+
+If `bus_tracker` already has the current schema, proceed to step 3 with that database. For a new database, open the MySQL client from the repository root.
 
 ```powershell
-cmd /c "mysql -u root -p < backend\database\schema.sql"
+& $mysql --host=127.0.0.1 --port=3306 --user=root
 ```
 
-The fresh schema contains no sample transit records. Create your organization's real record before provisioning an admin:
+At the MySQL prompt, run the commands below. Replace the organization name and code with your own values before running the `INSERT`.
 
 ```sql
+source backend/database/schema.sql
+
 INSERT INTO organizations (name, code)
-VALUES ('<your organization name>', '<your unique organization code>');
+VALUES ('Your Organization Name', 'YOUR-ORG-CODE');
+
+exit
 ```
 
-For an existing database created from the previous schema:
+The fresh schema starts with empty stops, routes, and buses. To make public searches return results, create an admin in step 3, then add stops, a route with its ordered stops, and a bus assigned to that route in the admin console.
 
-1. Back up the database.
-2. Apply the additive migration once. It creates the admin credential and login-throttle tables, copies existing admin password hashes, and adds bus/stop schedule fields. It does not drop existing tables or delete existing data. Existing morning/evening stop times are kept and remain visible as existing schedule data.
+#### Upgrade a legacy database
 
-```powershell
-Get-Content backend\database\migrations\001_simplify_transit.sql -Raw | & "C:\xampp\mysql\bin\mysql.exe" -u root bus_tracker
-Get-Content backend\database\migrations\002_unique_stop_names.sql -Raw | & "C:\xampp\mysql\bin\mysql.exe" -u root bus_tracker
+Back up `bus_tracker` before upgrading. From the same MySQL client, run each pending migration once in order. Check that `001` succeeds before running `002`. If `001` is already applied, start with `002`.
+
+```sql
+source backend/database/migrations/001_simplify_transit.sql
+source backend/database/migrations/002_unique_stop_names.sql
 ```
 
-Run both migrations once, in order, after backing up an existing database. Migration `001` assigns legacy admin accounts IDs in the form `admin-<old-user-id>`; migration `002` enforces unique stop names per organization. Set or replace an admin credential using the setup script below. Legacy user, driver, trip, alert, and settings tables remain in an upgraded database for data preservation, but the application no longer uses their APIs.
+Migration `001` copies legacy admin password hashes into accounts named `admin-<old-user-id>` and preserves existing morning and evening stop times. Migration `002` requires stop names to be unique within each organization. If it reports duplicates, resolve those names in the existing data before retrying `002`.
 
-## Create or reset an admin credential
+### 3. Configure and start the PHP backend
 
-Set these variables in the PHP process environment after importing the schema and creating an active organization. Admin IDs may include an email address. The password must be at least 12 characters. The setup script hashes it with PHP `password_hash`; it is never sent to or embedded in the frontend.
+In the same PowerShell window, set the database connection values. An empty `DB_PASS` matches a local XAMPP account with a blank password. For a password-protected account, set `DB_PASS` to that account's password in this window.
 
 ```powershell
-$env:ADMIN_ORGANIZATION_CODE = "TCE-2026"
-$env:ADMIN_ID = "transit-admin"
-$env:ADMIN_PASSWORD = "<choose-a-unique-strong-password>"
-php backend\scripts\create-admin.php
-Remove-Item Env:ADMIN_ORGANIZATION_CODE, Env:ADMIN_ID, Env:ADMIN_PASSWORD
+$env:DB_HOST = '127.0.0.1'
+$env:DB_PORT = '3306'
+$env:DB_NAME = 'bus_tracker'
+$env:DB_USER = 'root'
+$env:DB_PASS = ''
 ```
 
-For multiple active organizations, configure the public search tenant when starting PHP:
+If the database contains multiple active organizations, choose the organization used for public bus searches. Replace the example with its actual code.
 
 ```powershell
-$env:PUBLIC_ORGANIZATION_CODE = "TCE-2026"
+$env:PUBLIC_ORGANIZATION_CODE = 'YOUR-ORG-CODE'
 ```
 
-Start the backend from the repository root:
+#### Optional admin setup
+
+Run this in the same PowerShell window if you need to create or reset an admin. Use an active organization code and a password of at least 12 characters. The script stores a password hash.
 
 ```powershell
-php -S 127.0.0.1:8000 -t backend
+$env:ADMIN_ORGANIZATION_CODE = 'YOUR-ORG-CODE'
+$env:ADMIN_ID = 'transit-admin'
+$credential = Get-Credential -UserName $env:ADMIN_ID -Message 'Enter the app admin password'
+$env:ADMIN_PASSWORD = $credential.GetNetworkCredential().Password
+try {
+    & $php .\backend\scripts\create-admin.php
+} finally {
+    Remove-Item Env:ADMIN_ORGANIZATION_CODE, Env:ADMIN_ID, Env:ADMIN_PASSWORD
+    Remove-Variable credential
+}
 ```
 
-## Run the frontend
-
-In another terminal:
+Start PHP from the repository root and leave this terminal open. Store PHP sessions in your Windows temporary directory so PHP can write them even if the XAMPP session directory is restricted.
 
 ```powershell
-cd frontend
-npm install
+$sessionDir = Join-Path $env:TEMP 'bus-tracker-php-sessions'
+New-Item -ItemType Directory -Force -Path $sessionDir | Out-Null
+& $php -d "session.save_path=$sessionDir" -S 127.0.0.1:8000 -t backend
+```
+
+### 4. Install and start the frontend
+
+Open a second PowerShell window at the repository root. Run `npm ci` on the first setup and after changes to `package-lock.json`.
+
+```powershell
+Set-Location .\frontend
+npm ci
 npm run dev
 ```
 
-Open <http://127.0.0.1:5173/>. Vite proxies `/api` to the PHP server. The UI displays API errors instead of substituting fake data when the backend is unavailable.
+Leave this terminal open and open the **Local** URL printed by Vite. The default is [127.0.0.1:5173](http://127.0.0.1:5173/). If that port is busy, Vite can use the next available port, such as `5174`. Append `/admin/login` to the same URL to sign in as an admin.
+
+### 5. Verify the app
+
+Open `/api/stops.php` on the Vite URL, for example [127.0.0.1:5173/api/stops.php](http://127.0.0.1:5173/api/stops.php). It should return JSON with a `data` array. An empty array is expected for an organization with no stops. Once stops, a route, and an assigned bus are available, select a start and destination on the homepage and run a search.
+
+- If the Vite API URL fails, check the [PHP endpoint on port 8000](http://127.0.0.1:8000/api/stops.php). Vite forwards `/api` to that port.
+- If PHP reports a database connection error, check that MySQL is running and that the PHP terminal has the correct `DB_*` values. If PHP reports a session permission error, restart it with the `session.save_path` command from step 3.
+- To stop the app, press `Ctrl+C` in the frontend and backend terminals.
 
 ## API
 
