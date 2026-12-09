@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icon from '../components/Icon.tsx';
 import { UserBottomNav, UserHeader } from '../components/UserNavigation.tsx';
@@ -7,25 +7,83 @@ import { api, Bus, RouteDetail } from '../services/api.ts';
 
 type BusRoute = { bus: Bus; route: RouteDetail };
 
+function saveBoardingStatus(storageKey: string, onBoard: boolean) {
+  try {
+    if (onBoard) window.localStorage.setItem(storageKey, 'location-verified');
+    else window.localStorage.removeItem(storageKey);
+  } catch {
+    // The switch still works for this visit if browser storage is unavailable.
+  }
+}
+
 function BoardingPanel({ busId }: { busId: number }) {
   const storageKey = `bus-tracker:boarded:${busId}`;
-  const [onBoard, setOnBoard] = useState(() => {
-    try {
-      return window.localStorage.getItem(storageKey) === 'yes';
-    } catch {
-      return false;
-    }
-  });
+  const [onBoard, setOnBoard] = useState(false);
+  const [checkingLocation, setCheckingLocation] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    let active = true;
+    let permission: PermissionStatus | undefined;
+    const clearIfLocationAccessLost = () => {
+      if (permission?.state === 'granted') return;
+      setOnBoard(false);
+      saveBoardingStatus(storageKey, false);
+    };
+
+    void navigator.permissions?.query({ name: 'geolocation' }).then((result) => {
+      if (!active) return;
+      permission = result;
+      permission.addEventListener('change', clearIfLocationAccessLost);
+      if (permission.state === 'granted') {
+        setOnBoard(window.localStorage.getItem(storageKey) === 'location-verified');
+      } else {
+        clearIfLocationAccessLost();
+      }
+    }).catch(() => {
+      // Browsers without permission inspection can still request location on tap.
+    });
+
+    return () => {
+      active = false;
+      mounted.current = false;
+      permission?.removeEventListener('change', clearIfLocationAccessLost);
+    };
+  }, [storageKey]);
 
   const toggleBoarding = () => {
-    const next = !onBoard;
-    setOnBoard(next);
-    try {
-      if (next) window.localStorage.setItem(storageKey, 'yes');
-      else window.localStorage.removeItem(storageKey);
-    } catch {
-      // The switch still works for this visit if browser storage is unavailable.
+    setLocationError('');
+    if (onBoard) {
+      setOnBoard(false);
+      saveBoardingStatus(storageKey, false);
+      return;
     }
+    if (!navigator.geolocation) {
+      setLocationError('Location is unavailable. Open the app over HTTPS or on localhost.');
+      return;
+    }
+
+    setCheckingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      () => {
+        if (!mounted.current) return;
+        setCheckingLocation(false);
+        setOnBoard(true);
+        saveBoardingStatus(storageKey, true);
+      },
+      (error) => {
+        if (!mounted.current) return;
+        setCheckingLocation(false);
+        setOnBoard(false);
+        saveBoardingStatus(storageKey, false);
+        setLocationError(error.code === error.PERMISSION_DENIED
+          ? 'Location access was denied. Allow it in your browser’s site settings and try again.'
+          : 'Could not get your location. Check that device location is on and try again.');
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+    );
   };
 
   return (
@@ -37,17 +95,21 @@ function BoardingPanel({ busId }: { busId: number }) {
       </summary>
       <div className="absolute inset-x-0 bottom-full mb-2 mr-4 lg:static lg:mb-0 lg:mr-0 lg:mt-2">
         <button
+          aria-busy={checkingLocation}
           aria-checked={onBoard}
           aria-describedby="boarding-toggle-hint"
           aria-label="I'm inside this bus"
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-lg hover:border-blue-300 lg:shadow-sm"
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-lg enabled:hover:border-blue-300 lg:shadow-sm"
+          disabled={checkingLocation}
           onClick={toggleBoarding}
           role="switch"
           type="button"
         >
           <span>
             <span className="block text-sm font-semibold text-slate-900">I’m inside this bus</span>
-            <span className="mt-0.5 block text-xs text-slate-600" id="boarding-toggle-hint">{onBoard ? 'Turn off when you get off.' : 'Mark when you board.'}</span>
+            <span className="mt-0.5 block text-xs text-slate-600" id="boarding-toggle-hint">
+              {checkingLocation ? 'Getting your location…' : onBoard ? 'Turn off when you get off.' : 'Location access required.'}
+            </span>
           </span>
           <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-700">
             <span className={`flex h-6 w-10 items-center rounded-full p-0.5 ${onBoard ? 'bg-blue-700' : 'bg-slate-500'}`}>
@@ -56,6 +118,9 @@ function BoardingPanel({ busId }: { busId: number }) {
             <span className="w-5">{onBoard ? 'Yes' : 'No'}</span>
           </span>
         </button>
+        {locationError && (
+          <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950 shadow-sm" role="status">{locationError}</p>
+        )}
       </div>
     </details>
   );
