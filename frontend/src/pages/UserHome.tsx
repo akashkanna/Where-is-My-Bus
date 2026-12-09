@@ -19,6 +19,7 @@ type StopPickerProps = {
 function StopPicker({ id, label, destination, value, selected, stops, onChange, onSelect }: StopPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const inputRef = useRef<HTMLInputElement>(null);
   const listId = `${id}-options`;
   const filteredStops = stops.filter((stop) => stop.name.toLowerCase().includes(value.trim().toLowerCase()));
 
@@ -73,12 +74,29 @@ function StopPicker({ id, label, destination, value, selected, stops, onChange, 
             setIsOpen(true);
             setActiveIndex(-1);
           }}
+          onClick={() => setIsOpen(true)}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Search a bus stop"
+          ref={inputRef}
           role="combobox"
           value={value}
         />
+        {value && (
+          <button
+            aria-label={`Clear ${label.toLowerCase()}`}
+            className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-offset-0"
+            onClick={() => {
+              onChange('');
+              inputRef.current?.focus();
+              setIsOpen(false);
+              setActiveIndex(-1);
+            }}
+            type="button"
+          >
+            <Icon className="text-xl">close</Icon>
+          </button>
+        )}
       </div>
       {isOpen && (
         <ul className="absolute z-30 mt-2 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl" id={listId} role="listbox">
@@ -233,10 +251,10 @@ export default function UserHome() {
             <span className="text-xs font-semibold text-slate-600">Schedules</span>
           </div>
           <form className="grid gap-3" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void findBuses(from, to); }}>
-            <div className="relative grid gap-2">
+            <div className="relative grid gap-3">
               <StopPicker id="starting-point" label="From Stop" onChange={(value) => updateText(value, 'from')} onSelect={(stop) => updateText(stop.name, 'from')} selected={from} stops={stops} value={fromText} />
               <StopPicker destination id="ending-point" label="To Stop" onChange={(value) => updateText(value, 'to')} onSelect={(stop) => updateText(stop.name, 'to')} selected={to} stops={stops} value={toText} />
-              <button aria-label="Swap starting point and destination" className="absolute right-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-blue-700 shadow-sm hover:bg-blue-50 disabled:text-slate-400" disabled={(!fromText && !toText) || searching} onClick={swap} type="button">
+              <button aria-label="Swap starting point and destination" className="absolute right-14 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-blue-700 shadow-sm hover:bg-blue-50 disabled:text-slate-400" disabled={(!fromText && !toText) || searching} onClick={swap} type="button">
                 <Icon className="text-lg">swap_vert</Icon>
               </button>
             </div>
