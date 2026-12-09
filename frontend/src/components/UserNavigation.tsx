@@ -13,6 +13,7 @@ export function UserHeader() {
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/">Home</Link>
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/#search">Search Buses</Link>
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/#routes">Routes</Link>
+          <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/driver/login">Driver</Link>
           <Link className="min-h-11 flex items-center rounded-lg border border-slate-300 px-3 font-medium text-slate-700 hover:bg-slate-50" to="/admin/login">Admin</Link>
         </nav>
       </div>
@@ -29,12 +30,15 @@ export function UserBottomNav({ active }: UserBottomNavProps) {
 
   return (
     <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden">
-      <div className="mx-auto grid max-w-md grid-cols-3">
+      <div className="mx-auto grid max-w-md grid-cols-4">
         <Link aria-current={active === 'home' ? 'page' : undefined} className={linkClass(active === 'home')} to="/">
           <Icon filled={active === 'home'}>home</Icon><span>Home</span>
         </Link>
         <Link aria-current={active === 'routes' ? 'page' : undefined} className={linkClass(active === 'routes')} id="nav-routes" to="/#routes">
           <Icon>route</Icon><span>Routes</span>
+        </Link>
+        <Link className={linkClass(false)} to="/driver/login">
+          <Icon>badge</Icon><span>Driver</span>
         </Link>
         <Link className={linkClass(false)} to="/admin/login">
           <Icon>admin_panel_settings</Icon><span>Admin</span>

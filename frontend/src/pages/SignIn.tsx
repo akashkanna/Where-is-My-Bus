@@ -4,26 +4,30 @@ import Icon from '../components/Icon.tsx';
 import { useTransit } from '../context/TransitContext.tsx';
 import { api } from '../services/api.ts';
 
-export default function AdminLogin() {
+export default function SignIn({ role }: { role: 'admin' | 'driver' }) {
   const { setUser, sessionReady, user, navigate } = useTransit();
-  const [adminId, setAdminId] = useState('');
+  const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const isDriver = role === 'driver';
+  const destination = `/${role}`;
 
   useEffect(() => {
-    if (sessionReady && user?.role === 'ADMIN') navigate('/admin', { replace: true });
-  }, [sessionReady, user, navigate]);
+    if (sessionReady && user?.role === role.toUpperCase()) navigate(destination, { replace: true });
+  }, [sessionReady, user, role, destination, navigate]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
     setError('');
     try {
-      const admin = await api.login({ admin_id: adminId.trim(), password });
-      setUser(admin);
-      navigate('/admin', { replace: true });
+      const account = isDriver
+        ? await api.driverLogin({ driver_id: loginId.trim(), password })
+        : await api.login({ admin_id: loginId.trim(), password });
+      setUser(account);
+      navigate(destination, { replace: true });
     } catch (loginError) {
       setError(loginError.message);
     } finally {
@@ -38,17 +42,17 @@ export default function AdminLogin() {
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-700 text-white"><Icon filled>directions_bus</Icon></span>
           <span className="text-xl font-semibold">Where Is My Bus</span>
         </Link>
-        <h1 className="text-2xl font-semibold text-slate-900">Admin sign in</h1>
-        <p className="mt-2 text-sm text-slate-600">Use your administrator ID and password to manage routes and buses.</p>
+        <h1 className="text-2xl font-semibold text-slate-900">{isDriver ? 'Driver sign in' : 'Admin sign in'}</h1>
+        <p className="mt-2 text-sm text-slate-600">{isDriver ? 'Sign in with the Driver ID and password your admin gave you.' : 'Use your administrator ID and password to manage routes and buses.'}</p>
         <form className="mt-7 space-y-5" onSubmit={submit}>
           <label className="block text-sm font-medium text-slate-700">
-            Admin ID
-            <input autoComplete="username" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-slate-900 focus:border-blue-600" maxLength={60} onChange={(event) => setAdminId(event.target.value)} required value={adminId} />
+            {isDriver ? 'Driver ID' : 'Admin ID'}
+            <input autoComplete="username" className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-slate-900 focus:border-blue-600" maxLength={60} onChange={(event) => setLoginId(event.target.value)} required value={loginId} />
           </label>
           <div>
-            <label className="block text-sm font-medium text-slate-700" htmlFor="admin-password">Password</label>
+            <label className="block text-sm font-medium text-slate-700" htmlFor="login-password">Password</label>
             <div className="relative mt-2">
-              <input autoComplete="current-password" className="w-full rounded-lg border border-slate-300 px-3 py-3 pr-12 text-slate-900 focus:border-blue-600" id="admin-password" onChange={(event) => setPassword(event.target.value)} required type={showPassword ? 'text' : 'password'} value={password} />
+              <input autoComplete="current-password" className="w-full rounded-lg border border-slate-300 px-3 py-3 pr-12 text-slate-900 focus:border-blue-600" id="login-password" onChange={(event) => setPassword(event.target.value)} required type={showPassword ? 'text' : 'password'} value={password} />
               <button
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 aria-pressed={showPassword}

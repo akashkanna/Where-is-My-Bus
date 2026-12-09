@@ -6,6 +6,16 @@ export type AdminUser = {
   role: 'ADMIN';
 };
 
+export type DriverUser = Omit<AdminUser, 'admin_id' | 'role'> & { driver_id: string; driver_name: string | null; role: 'DRIVER' };
+export type SessionUser = AdminUser | DriverUser;
+
+export type DriverAccount = {
+  id: number;
+  driver_id: string;
+  driver_name: string | null;
+  phone_number: string | null;
+};
+
 export type Stop = {
   id: number;
   name: string;
@@ -54,6 +64,22 @@ export type BusSearchResult = {
   route: { id: number; name: string; stops: RouteStop[] };
 };
 
+export type DriverBus = Omit<Bus, 'registration_number' | 'capacity'>;
+export type TripPeriod = 'MORNING' | 'EVENING';
+export type TripPosition = { latitude: number; longitude: number; accuracy_m: number; speed_mps: number | null };
+export type LiveTrip = {
+  bus_id: number;
+  service_period: TripPeriod;
+  passed_count: number;
+  gps_fresh: boolean;
+  location_at: string;
+  alert_message: string | null;
+  alert_at: string | null;
+} & { [Field in keyof TripPosition]: TripPosition[Field] | null };
+export type DriverTrip = LiveTrip & { trip_key: string };
+export type DriverTripDashboard = { buses: DriverBus[]; bus: DriverBus | null; route: RouteDetail | null; trip: DriverTrip | null };
+type SaveDriver = { driver_id: string; driver_name: string; phone_number: string; password?: string };
+
 let csrfToken = '';
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
@@ -83,8 +109,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 const data = async <T,>(path: string): Promise<T[]> => (await request<{ data?: T[] }>(path)).data ?? [];
 export const api = {
-  currentUser: async (): Promise<AdminUser | null> => {
-    const result = await request<{ user?: AdminUser; csrf_token?: string }>('/api/auth.php?action=me');
+  currentUser: async (): Promise<SessionUser | null> => {
+    const result = await request<{ user?: SessionUser; csrf_token?: string }>('/api/auth.php?action=me');
     csrfToken = result.csrf_token || '';
     return result.user || null;
   },
@@ -96,13 +122,30 @@ export const api = {
     csrfToken = result.csrf_token || '';
     return result.user;
   },
-  logout: async () => {
-    try {
-      return await request<{ message: string }>('/api/auth.php?action=logout', { method: 'POST' });
-    } finally {
-      csrfToken = '';
-    }
+  driverLogin: async (credentials: { driver_id: string; password: string }): Promise<DriverUser> => {
+    const result = await request<{ user: DriverUser; csrf_token?: string }>('/api/auth.php?action=driver-login', {
+      method: 'POST',
+      body: JSON.stringify(credentials),
+    });
+    csrfToken = result.csrf_token || '';
+    return result.user;
   },
+  logout: async () => {
+    const result = await request<{ message: string }>('/api/auth.php?action=logout', { method: 'POST' });
+    csrfToken = '';
+    return result;
+  },
+  drivers: () => data<DriverAccount>('/api/drivers.php'),
+  saveDriver: (driver: SaveDriver, id?: number) => request<{ id: number }>(`/api/drivers.php${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
+    method: id ? 'PUT' : 'POST',
+    body: JSON.stringify(driver),
+  }),
+  deleteDriver: (id: number) => request<{ message: string }>(`/api/drivers.php?id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  liveTrips: () => data<LiveTrip>('/api/live-trips.php'),
+  myTrip: async (busId?: number) => (await request<{ data: DriverTripDashboard }>(`/api/live-trips.php?action=mine${busId ? `&bus_id=${encodeURIComponent(busId)}` : ''}`)).data,
+  changeTrip: async (action: 'start' | 'end' | 'location' | 'progress' | 'alert', params: { bus_id?: number; trip_key?: string; service_period?: TripPeriod; message?: string; passed_count?: number } & Partial<TripPosition>) => (
+    await request<{ data: DriverTrip | null }>(`/api/live-trips.php?action=${action}`, { method: 'POST', body: JSON.stringify(params) })
+  ).data,
   stops: () => data<Stop>('/api/stops.php'),
   saveStop: (stop: Pick<Stop, 'name' | 'latitude' | 'longitude'>, id?: number | string) => request<{ id?: number; message?: string }>(`/api/stops.php${id ? `?id=${encodeURIComponent(id)}` : ''}`, {
     method: id ? 'PUT' : 'POST',

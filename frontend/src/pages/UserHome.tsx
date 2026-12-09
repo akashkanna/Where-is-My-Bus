@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import HomeBusLookup, { type RecentSearch } from '../components/HomeBusLookup.tsx';
 import Icon from '../components/Icon.tsx';
 import { UserBottomNav, UserHeader } from '../components/UserNavigation.tsx';
+import useLiveTrips from '../hooks/useLiveTrips.ts';
 import { api, BusSearchResult, Stop } from '../services/api.ts';
 
 type StopPickerProps = {
@@ -142,6 +143,7 @@ function readRecentSearches(): RecentSearch[] {
 }
 
 export default function UserHome() {
+  const liveTrips = useLiveTrips();
   const { hash } = useLocation();
   const [stops, setStops] = useState<Stop[]>([]);
   const [stopsLoading, setStopsLoading] = useState(true);
@@ -296,6 +298,7 @@ export default function UserHome() {
                           <span className="min-w-0 break-words text-xs text-slate-600">{match.bus.bus_name} · {match.bus.bus_type}</span>
                         </div>
                         <p className="mt-0.5 break-words text-sm text-slate-600">{match.route.name}</p>
+                        {liveTrips.has(match.bus.id) && <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900">Active trip</span>}
                       </div>
                       <Icon className="shrink-0 text-xl text-slate-500 group-hover:text-blue-700">chevron_right</Icon>
                     </Link>
@@ -306,6 +309,7 @@ export default function UserHome() {
           </section>
         )}
         <HomeBusLookup
+          liveTrips={liveTrips}
           onOpenBus={(busId) => remember({ busId })}
           onRepeatTrip={repeatTrip}
           recentSearches={recentSearches}

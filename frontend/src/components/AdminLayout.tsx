@@ -7,12 +7,13 @@ import { useTransit } from '../context/TransitContext.tsx';
 const links = [
   ['/admin', 'Dashboard'],
   ['/admin/buses', 'Buses'],
+  ['/admin/drivers', 'Drivers'],
   ['/admin/routes', 'Routes'],
   ['/admin/stops', 'Stops'],
 ];
 
 export default function AdminLayout() {
-  const { user, setUser, navigate, notify } = useTransit();
+  const { user, navigate, notify } = useTransit();
   const [navigationOpen, setNavigationOpen] = useState(false);
 
   useEffect(() => {
@@ -35,7 +36,6 @@ export default function AdminLayout() {
     } catch (error) {
       notify(`Could not end the administrator session: ${error.message}`);
     } finally {
-      setUser(null);
       navigate('/', { replace: true });
     }
   };

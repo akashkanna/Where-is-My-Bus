@@ -63,6 +63,43 @@ CREATE TABLE buses (
   CONSTRAINT fk_buses_route FOREIGN KEY (route_id, organization_id) REFERENCES routes(id, organization_id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
+CREATE TABLE driver_accounts (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  organization_id BIGINT UNSIGNED NOT NULL,
+  driver_id VARCHAR(60) NOT NULL,
+  driver_name VARCHAR(120) NULL,
+  phone_number VARCHAR(32) NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  bus_id BIGINT UNSIGNED NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_driver_accounts_driver_id (driver_id),
+  KEY idx_driver_accounts_org (organization_id),
+  KEY idx_driver_accounts_bus (bus_id),
+  CONSTRAINT fk_driver_accounts_org FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+  CONSTRAINT fk_driver_accounts_bus FOREIGN KEY (bus_id) REFERENCES buses(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE bus_live_trips (
+  bus_id BIGINT UNSIGNED PRIMARY KEY,
+  driver_account_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  route_id BIGINT UNSIGNED NOT NULL,
+  trip_key CHAR(32) NOT NULL UNIQUE,
+  service_period ENUM('MORNING', 'EVENING') NOT NULL,
+  passed_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  latitude DECIMAL(9,6) NOT NULL,
+  longitude DECIMAL(9,6) NOT NULL,
+  accuracy_m DECIMAL(10,2) NOT NULL,
+  speed_mps DECIMAL(7,2) NULL,
+  location_at DATETIME(3) NOT NULL,
+  started_at DATETIME(3) NOT NULL,
+  alert_message VARCHAR(200) NULL,
+  alert_at DATETIME(3) NULL,
+  CONSTRAINT fk_live_trip_bus FOREIGN KEY (bus_id) REFERENCES buses(id) ON DELETE CASCADE,
+  CONSTRAINT fk_live_trip_driver FOREIGN KEY (driver_account_id) REFERENCES driver_accounts(id) ON DELETE CASCADE,
+  CONSTRAINT fk_live_trip_route FOREIGN KEY (route_id) REFERENCES routes(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE stops (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   organization_id BIGINT UNSIGNED NOT NULL,
