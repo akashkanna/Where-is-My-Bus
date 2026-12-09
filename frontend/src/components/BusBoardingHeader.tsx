@@ -13,10 +13,9 @@ function saveBoardingStatus(storageKey: string, onBoard: boolean) {
 type BusBoardingHeaderProps = {
   busId: number;
   children: ReactNode;
-  notice?: string;
 };
 
-export default function BusBoardingHeader({ busId, children, notice }: BusBoardingHeaderProps) {
+export default function BusBoardingHeader({ busId, children }: BusBoardingHeaderProps) {
   const id = useId();
   const panelId = id + '-panel';
   const hintId = id + '-hint';
@@ -132,12 +131,6 @@ export default function BusBoardingHeader({ busId, children, notice }: BusBoardi
           <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950" role="status">{locationError}</p>
         )}
       </div>
-      {notice && (
-        <p className="col-span-2 flex items-start gap-2 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-blue-900">
-          <Icon className="mt-0.5 shrink-0">info</Icon>
-          <span>{notice}</span>
-        </p>
-      )}
     </header>
   );
 }

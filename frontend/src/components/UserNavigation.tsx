@@ -11,8 +11,8 @@ export function UserHeader() {
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center justify-between gap-2 text-sm md:flex">
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/">Home</Link>
-          <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/search">Search Buses</Link>
-          <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/search?filter=route">Routes</Link>
+          <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/#search">Search Buses</Link>
+          <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/#routes">Routes</Link>
           <Link className="min-h-11 flex items-center rounded-lg border border-slate-300 px-3 font-medium text-slate-700 hover:bg-slate-50" to="/admin/login">Admin</Link>
         </nav>
       </div>
@@ -21,7 +21,7 @@ export function UserHeader() {
 }
 
 type UserBottomNavProps = {
-  active: 'home' | 'search' | 'routes';
+  active?: 'home' | 'routes';
 };
 
 export function UserBottomNav({ active }: UserBottomNavProps) {
@@ -29,14 +29,11 @@ export function UserBottomNav({ active }: UserBottomNavProps) {
 
   return (
     <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur md:hidden">
-      <div className="mx-auto grid max-w-md grid-cols-4">
+      <div className="mx-auto grid max-w-md grid-cols-3">
         <Link aria-current={active === 'home' ? 'page' : undefined} className={linkClass(active === 'home')} to="/">
           <Icon filled={active === 'home'}>home</Icon><span>Home</span>
         </Link>
-        <Link aria-current={active === 'search' ? 'page' : undefined} className={linkClass(active === 'search')} id="nav-search" to="/search">
-          <Icon>search</Icon><span>Search</span>
-        </Link>
-        <Link aria-current={active === 'routes' ? 'page' : undefined} className={linkClass(active === 'routes')} id="nav-routes" to="/search?filter=route">
+        <Link aria-current={active === 'routes' ? 'page' : undefined} className={linkClass(active === 'routes')} id="nav-routes" to="/#routes">
           <Icon>route</Icon><span>Routes</span>
         </Link>
         <Link className={linkClass(false)} to="/admin/login">

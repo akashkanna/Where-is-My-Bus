@@ -1,13 +1,14 @@
-import { FormEvent, KeyboardEvent, useEffect, useState } from 'react';
-import BusBoardingHeader from '../components/BusBoardingHeader.tsx';
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import HomeBusLookup, { type RecentSearch } from '../components/HomeBusLookup.tsx';
 import Icon from '../components/Icon.tsx';
-import StopTimeline from '../components/StopTimeline.tsx';
 import { UserBottomNav, UserHeader } from '../components/UserNavigation.tsx';
 import { api, BusSearchResult, Stop } from '../services/api.ts';
 
 type StopPickerProps = {
   id: string;
   label: string;
+  destination?: boolean;
   value: string;
   selected: Stop | null;
   stops: Stop[];
@@ -15,7 +16,7 @@ type StopPickerProps = {
   onSelect: (stop: Stop) => void;
 };
 
-function StopPicker({ id, label, value, selected, stops, onChange, onSelect }: StopPickerProps) {
+function StopPicker({ id, label, destination, value, selected, stops, onChange, onSelect }: StopPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const listId = `${id}-options`;
@@ -55,8 +56,9 @@ function StopPicker({ id, label, value, selected, stops, onChange, onSelect }: S
         }
       }}
     >
-      <label htmlFor={id}>{label}</label>
-      <div className="relative mt-2">
+      <div className="relative rounded-lg border border-slate-200 bg-white py-2 pl-10 pr-12 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
+        <Icon className={`absolute left-3 top-1/2 -translate-y-1/2 text-lg ${destination ? 'text-emerald-700' : 'text-blue-700'}`}>{destination ? 'location_on' : 'my_location'}</Icon>
+        <label className="block text-xs leading-4 text-slate-600" htmlFor={id}>{label}</label>
         <input
           aria-activedescendant={isOpen && activeIndex >= 0 ? `${id}-option-${filteredStops[activeIndex]?.id}` : undefined}
           aria-autocomplete="list"
@@ -64,7 +66,7 @@ function StopPicker({ id, label, value, selected, stops, onChange, onSelect }: S
           aria-expanded={isOpen}
           aria-haspopup="listbox"
           autoComplete="off"
-          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-11 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+          className="!min-h-0 w-full bg-transparent !text-base !font-semibold leading-6 text-slate-900 placeholder:font-normal placeholder:text-slate-500 focus-visible:!outline-none"
           id={id}
           onChange={(event) => {
             onChange(event.target.value);
@@ -77,18 +79,6 @@ function StopPicker({ id, label, value, selected, stops, onChange, onSelect }: S
           role="combobox"
           value={value}
         />
-        <button
-          aria-expanded={isOpen}
-          aria-label={`${isOpen ? 'Hide' : 'Show'} ${label.toLowerCase()} options`}
-          className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600"
-          onClick={() => {
-            setIsOpen((open) => !open);
-            setActiveIndex(-1);
-          }}
-          type="button"
-        >
-          <Icon>{isOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down'}</Icon>
-        </button>
       </div>
       {isOpen && (
         <ul className="absolute z-30 mt-2 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl" id={listId} role="listbox">
@@ -113,7 +103,28 @@ function StopPicker({ id, label, value, selected, stops, onChange, onSelect }: S
   );
 }
 
+const recentSearchesKey = 'bus-home-recent-v1';
+
+function readRecentSearches(): RecentSearch[] {
+  try {
+    const saved = window.localStorage.getItem(recentSearchesKey);
+    const parsed: unknown = JSON.parse(saved ?? window.localStorage.getItem('bus-search-recent-v1') ?? '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((entry): RecentSearch[] => {
+      if (Number.isSafeInteger(entry) && entry > 0) return [{ busId: entry }];
+      if (Number.isSafeInteger(entry?.busId) && entry.busId > 0) return [{ busId: entry.busId }];
+      if (Number.isSafeInteger(entry?.fromId) && Number.isSafeInteger(entry?.toId) && entry.fromId > 0 && entry.toId > 0 && entry.fromId !== entry.toId) {
+        return [{ fromId: entry.fromId, toId: entry.toId }];
+      }
+      return [];
+    }).slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
 export default function UserHome() {
+  const { hash } = useLocation();
   const [stops, setStops] = useState<Stop[]>([]);
   const [stopsLoading, setStopsLoading] = useState(true);
   const [stopsError, setStopsError] = useState('');
@@ -124,6 +135,26 @@ export default function UserHome() {
   const [results, setResults] = useState<BusSearchResult[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [recentSearches, setRecentSearches] = useState(readRecentSearches);
+  const recentSearchesRef = useRef(recentSearches);
+  const searchRequest = useRef(0);
+
+  useEffect(() => {
+    if (hash === '#routes' || hash === '#search') document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+    else if (!hash) window.scrollTo({ top: 0 });
+  }, [hash]);
+
+  useEffect(() => {
+    if (results !== null) document.getElementById('results')?.scrollIntoView({ block: 'start' });
+  }, [results]);
+
+  const remember = (search: RecentSearch) => {
+    const key = JSON.stringify(search);
+    const next = [search, ...recentSearchesRef.current.filter((entry) => JSON.stringify(entry) !== key)].slice(0, 5);
+    recentSearchesRef.current = next;
+    setRecentSearches(next);
+    try { window.localStorage.setItem(recentSearchesKey, JSON.stringify(next)); } catch { /* Keep history for this visit. */ }
+  };
 
   useEffect(() => {
     let active = true;
@@ -137,35 +168,49 @@ export default function UserHome() {
   const swap = () => {
     setFrom(to);
     setTo(from);
-    setFromText(to?.name || '');
-    setToText(from?.name || '');
+    setFromText(toText);
+    setToText(fromText);
     setResults(null);
     setSearchError('');
   };
 
-  const findBuses = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const findBuses = async (start: Stop | null, end: Stop | null) => {
+    const request = ++searchRequest.current;
     setSearchError('');
     setResults(null);
-    if (!from || !to) {
+    if (!start || !end) {
       setSearchError('Choose a starting point and destination from the stop list.');
       return;
     }
-    if (from.id === to.id) {
+    if (start.id === end.id) {
       setSearchError('Starting point and destination must be different.');
       return;
     }
     setSearching(true);
     try {
-      setResults(await api.search(from.id, to.id));
+      const found = await api.search(start.id, end.id);
+      if (request !== searchRequest.current) return;
+      setResults(found);
+      remember({ fromId: start.id, toId: end.id });
     } catch (error) {
-      setSearchError(`Could not search buses: ${error.message}`);
+      if (request === searchRequest.current) setSearchError(`Could not search buses: ${error.message}`);
     } finally {
-      setSearching(false);
+      if (request === searchRequest.current) setSearching(false);
     }
   };
 
+  const repeatTrip = (start: Stop, end: Stop) => {
+    if (searching) return;
+    setFrom(start);
+    setTo(end);
+    setFromText(start.name);
+    setToText(end.name);
+    void findBuses(start, end);
+  };
+
   const updateText = (value: string, side: 'from' | 'to') => {
+    searchRequest.current += 1;
+    setSearching(false);
     if (side === 'from') {
       setFromText(value);
       setFrom(stops.find((stop) => stop.name === value) || null);
@@ -178,23 +223,25 @@ export default function UserHome() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <UserHeader />
+    <div className="min-h-screen bg-white text-slate-900 md:bg-slate-50">
+      <div className="hidden md:block"><UserHeader /></div>
 
-      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 pb-28 sm:px-6 sm:py-14 md:pb-14">
-        <section className="text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">Bus routes made simple</p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Where is my bus?</h1>
-          <p className="mx-auto mt-3 max-w-xl text-base text-slate-600">Choose your starting point and destination to find buses and their stops.</p>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7" id="search">
-          <form className="grid gap-4 sm:grid-cols-[1fr_auto_1fr]" onSubmit={findBuses}>
-            <StopPicker id="starting-point" label="Starting Point" onChange={(value) => updateText(value, 'from')} onSelect={(stop) => updateText(stop.name, 'from')} selected={from} stops={stops} value={fromText} />
-            <button aria-label="Swap starting point and destination" className="mt-6 grid h-11 w-11 place-items-center justify-self-center rounded-full border border-slate-300 text-blue-700 hover:bg-blue-50 sm:mt-7" disabled={!from && !to} onClick={swap} type="button"><Icon>swap_horiz</Icon></button>
-            <StopPicker id="ending-point" label="Ending Point" onChange={(value) => updateText(value, 'to')} onSelect={(stop) => updateText(stop.name, 'to')} selected={to} stops={stops} value={toText} />
-            <button className="flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-70 sm:col-span-3" disabled={searching || stopsLoading} type="submit">
-              {searching ? 'Searching…' : 'Find Buses'}
+      <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 sm:gap-6 sm:px-6 sm:pt-7 md:pb-10">
+        <section className="rounded-2xl border border-slate-200 bg-slate-100 p-4 shadow-sm sm:p-5" id="search">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Where is my Bus?</h1>
+            <span className="text-xs font-semibold text-slate-600">Schedules</span>
+          </div>
+          <form className="grid gap-3" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void findBuses(from, to); }}>
+            <div className="relative grid gap-2">
+              <StopPicker id="starting-point" label="From Stop" onChange={(value) => updateText(value, 'from')} onSelect={(stop) => updateText(stop.name, 'from')} selected={from} stops={stops} value={fromText} />
+              <StopPicker destination id="ending-point" label="To Stop" onChange={(value) => updateText(value, 'to')} onSelect={(stop) => updateText(stop.name, 'to')} selected={to} stops={stops} value={toText} />
+              <button aria-label="Swap starting point and destination" className="absolute right-3 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-blue-700 shadow-sm hover:bg-blue-50 disabled:text-slate-400" disabled={(!fromText && !toText) || searching} onClick={swap} type="button">
+                <Icon className="text-lg">swap_vert</Icon>
+              </button>
+            </div>
+            <button className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#176ee3] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-70" disabled={searching || stopsLoading} type="submit">
+              <Icon className="text-lg">search</Icon>{searching ? 'Searching…' : 'Find Bus'}
             </button>
           </form>
           {stopsLoading && <p className="mt-4 text-sm text-slate-500" role="status">Loading bus stops…</p>}
@@ -215,29 +262,40 @@ export default function UserHome() {
                 <p className="mt-2 text-sm text-slate-600">Try different stops or check back after routes are added.</p>
               </div>
             ) : (
-              <div className="space-y-4">
+              <ul className="space-y-3">
                 {results.map((match) => (
-                  <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" key={`${match.bus.id}-${match.route.id}`}>
-                    <BusBoardingHeader busId={match.bus.id}>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <p className="break-words text-xs font-semibold uppercase tracking-wide text-slate-500">Bus {match.bus.bus_number}</p>
-                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{match.bus.status}</span>
+                  <li key={`${match.bus.id}-${match.route.id}`}>
+                    <Link
+                      className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50 sm:gap-4 sm:p-4"
+                      onClick={() => remember({ busId: match.bus.id })}
+                      state={{ fromStopId: from?.id, toStopId: to?.id }}
+                      to={`/bus/${match.bus.id}`}
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon className="text-xl">directions_bus</Icon></span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <h3 className="min-w-0 break-words text-sm font-bold text-slate-900">Bus {match.bus.bus_number}</h3>
+                          <span className="min-w-0 break-words text-xs text-slate-600">{match.bus.bus_name} · {match.bus.bus_type}</span>
                         </div>
-                        <h3 className="mt-1 break-words text-lg font-bold text-slate-900">{match.bus.bus_name}</h3>
-                        <p className="mt-1 break-words text-sm text-slate-600">{match.bus.bus_type} <span aria-hidden="true">·</span> {match.route.name}</p>
+                        <p className="mt-0.5 break-words text-sm text-slate-600">{match.route.name}</p>
                       </div>
-                    </BusBoardingHeader>
-                    <StopTimeline stops={match.route.stops} />
-                  </article>
+                      <Icon className="shrink-0 text-xl text-slate-500 group-hover:text-blue-700">chevron_right</Icon>
+                    </Link>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </section>
         )}
+        <HomeBusLookup
+          onOpenBus={(busId) => remember({ busId })}
+          onRepeatTrip={repeatTrip}
+          recentSearches={recentSearches}
+          routesOpen={hash === '#routes'}
+          stops={stops}
+        />
       </main>
-      <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">Route and schedule information is supplied by the transport administrator. No live GPS tracking is provided.</footer>
-      <UserBottomNav active="home" />
+      <UserBottomNav active={hash === '#routes' ? 'routes' : 'home'} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { RouteStop } from '../services/api.ts';
+import Icon from './Icon.tsx';
 
-function formatTime(value: string | null) {
+export function formatTime(value: string | null) {
   if (!value) return 'Not Available';
   const [hoursText, minutes] = value.split(':');
   const hours = Number(hoursText);
@@ -8,23 +9,28 @@ function formatTime(value: string | null) {
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
 }
 
-export default function StopTimeline({ stops }: { stops: RouteStop[] }) {
+export default function StopTimeline({ stops, fromStopId, toStopId }: { stops: RouteStop[]; fromStopId?: number; toStopId?: number }) {
   return (
-    <ol className="mt-5 sm:mt-6">
+    <ol aria-label="Bus stops in route order" className="mt-3">
       {stops.map((stop, index) => {
         const isStart = index === 0;
         const isEnd = index === stops.length - 1;
+        const isDestination = stop.stop_id === toStopId;
         return (
-          <li className="relative flex gap-3 pb-6 last:pb-0 sm:gap-4 sm:pb-7" key={stop.stop_id}>
-            {!isEnd && <span aria-hidden="true" className="absolute left-[13px] top-7 h-full w-px bg-blue-200" />}
-            <span className={`relative z-10 mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-xs font-semibold ${isStart || isEnd ? 'border-blue-700 bg-blue-700 text-white' : 'border-blue-300 bg-white text-blue-700'}`}>{index + 1}</span>
-            <div className="grid min-w-0 flex-1 items-start gap-y-1.5 md:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] md:gap-x-5">
+          <li className="relative flex gap-2 pb-1 last:pb-0 sm:gap-3" key={stop.stop_id}>
+            {!isEnd && <span aria-hidden="true" className="absolute left-3 top-6 h-full w-px bg-blue-200" />}
+            <span aria-hidden="true" className={`relative z-10 mt-2.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 ${isStart || isEnd || isDestination ? 'border-blue-700 bg-blue-700 text-white' : 'border-blue-400 bg-white text-blue-700'}`}>
+              {isStart || isEnd ? <Icon className="text-sm">{isStart ? 'directions_bus' : 'flag'}</Icon> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+            </span>
+            <div className={`grid min-w-0 flex-1 items-start gap-y-1 rounded-xl border px-2.5 py-2 sm:px-3 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:gap-x-4 ${isDestination ? 'border-blue-300 bg-blue-50' : 'border-transparent'}`}>
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <h3 className="min-w-0 break-words font-semibold leading-6 text-slate-900">{stop.stop_name}</h3>
-                {isStart && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Start</span>}
-                {isEnd && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-blue-700">End</span>}
+                <h3 className="min-w-0 break-words text-sm font-semibold leading-5 text-slate-900 sm:text-base">{stop.stop_name}</h3>
+                {stop.stop_id === fromStopId && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Board here</span>}
+                {isDestination && <span className="rounded-full bg-blue-700 px-2 py-0.5 text-xs font-semibold text-white">Your stop</span>}
+                {isStart && stop.stop_id !== fromStopId && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Start</span>}
+                {isEnd && !isDestination && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">End</span>}
               </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm leading-6 text-slate-600 md:grid md:grid-cols-2 md:gap-x-3">
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs leading-5 text-slate-600 sm:text-sm md:grid md:grid-cols-2">
                 <span>Arrival: <strong className="font-medium text-slate-800">{formatTime(stop.arrival_time)}</strong></span>
                 <span>Departure: <strong className="font-medium text-slate-800">{formatTime(stop.departure_time)}</strong></span>
               </div>
