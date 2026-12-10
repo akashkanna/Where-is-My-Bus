@@ -71,7 +71,7 @@ final class LiveTrip
                 if (!is_string($key) || !$current || !hash_equals($current['trip_key'], $key)) {
                     throw new DomainException('This trip has ended. Refresh to select a bus.');
                 }
-                $this->change($id, $action, $data, (int) $current['route_id']);
+                $this->change($id, $action, $data, $current);
             }
             $trip = $this->forDriver($id);
             $this->db->commit();
@@ -104,16 +104,18 @@ final class LiveTrip
         $statement->execute([$id, $busId, $routeId, bin2hex(random_bytes(16)), $period, ...$location]);
     }
 
-    private function change(int $id, string $action, array $data, int $routeId): void
+    private function change(int $id, string $action, array $data, array $trip): void
     {
         if ($action === 'end') {
             $this->db->prepare('DELETE FROM bus_live_trips WHERE driver_account_id = ?')->execute([$id]);
         } elseif ($action === 'location') {
-            $this->db->prepare('UPDATE bus_live_trips SET latitude = ?, longitude = ?, accuracy_m = ?, speed_mps = ?, location_at = UTC_TIMESTAMP(3) WHERE driver_account_id = ?')
-                ->execute([...$this->location($data), $id]);
+            $location = $this->location($data);
+            $passedCount = $this->gpsProgress($trip, $location);
+            $this->db->prepare('UPDATE bus_live_trips SET latitude = ?, longitude = ?, accuracy_m = ?, speed_mps = ?, passed_count = ?, location_at = UTC_TIMESTAMP(3) WHERE driver_account_id = ?')
+                ->execute([...$location, $passedCount, $id]);
         } elseif ($action === 'progress') {
             $stops = $this->db->prepare('SELECT COUNT(*) FROM route_stops WHERE route_id = ?');
-            $stops->execute([$routeId]);
+            $stops->execute([$trip['route_id']]);
             $stopCount = (int) $stops->fetchColumn();
             $count = $data['passed_count'] ?? null;
             if (!is_int($count) || $count < 0 || $count >= $stopCount) throw new DomainException('There is no next stop to mark.');
@@ -124,6 +126,47 @@ final class LiveTrip
             if ($message === '' || strlen($message) > 200) throw new DomainException('Enter an alert of up to 200 bytes.');
             $this->db->prepare('UPDATE bus_live_trips SET alert_message = ?, alert_at = UTC_TIMESTAMP(3) WHERE driver_account_id = ?')->execute([$message, $id]);
         }
+    }
+
+    private function gpsProgress(array $trip, array $location): int
+    {
+        [$latitude, $longitude, $accuracy] = $location;
+        $passedCount = $trip['passed_count'];
+        if ($accuracy > 50) return $passedCount;
+
+        $statement = $this->db->prepare('SELECT s.latitude, s.longitude FROM route_stops rs
+            JOIN stops s ON s.id = rs.stop_id AND s.organization_id = rs.organization_id
+            WHERE rs.route_id = ? ORDER BY rs.stop_order');
+        $statement->execute([$trip['route_id']]);
+        $stops = $statement->fetchAll();
+        if ($trip['service_period'] === 'EVENING') $stops = array_reverse($stops);
+
+        $previous = [0.0, 0.0];
+        if ($trip['latitude'] !== null && $trip['longitude'] !== null && $trip['accuracy_m'] <= 50) {
+            $previous = self::offsetMeters($latitude, $longitude, $trip['latitude'], $trip['longitude']);
+        }
+        $pathLength = hypot(...$previous);
+        $useSegment = $pathLength > 0 && $pathLength <= 1000;
+        $lastFraction = INF;
+        for ($index = $passedCount; $index < count($stops); $index++) {
+            $stop = $stops[$index];
+            if ($stop['latitude'] === null || $stop['longitude'] === null) continue;
+            [$east, $north] = self::offsetMeters($latitude, $longitude, (float) $stop['latitude'], (float) $stop['longitude']);
+            // Fraction along the segment from the latest fix back to the previous fix.
+            $fraction = $useSegment ? max(0, min(1, ($east * $previous[0] + $north * $previous[1]) / ($pathLength ** 2))) : 0;
+            $distance = hypot($east - $fraction * $previous[0], $north - $fraction * $previous[1]);
+            if ($distance > 60 || $fraction >= $lastFraction) break;
+
+            $passedCount = $index + 1;
+            $lastFraction = $fraction;
+        }
+        return $passedCount;
+    }
+
+    private static function offsetMeters(float $latitude, float $longitude, float $pointLatitude, float $pointLongitude): array
+    {
+        $longitudeDelta = fmod($pointLongitude - $longitude + 540, 360) - 180;
+        return [$longitudeDelta * 111195 * cos(deg2rad($latitude)), ($pointLatitude - $latitude) * 111195];
     }
 
     private function location(array $data): array

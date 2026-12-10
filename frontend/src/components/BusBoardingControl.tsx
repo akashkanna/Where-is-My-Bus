@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Icon from './Icon.tsx';
 
 function saveBoardingStatus(storageKey: string, onBoard: boolean) {
@@ -10,12 +10,7 @@ function saveBoardingStatus(storageKey: string, onBoard: boolean) {
   }
 }
 
-type BusBoardingHeaderProps = {
-  busId: number;
-  children: ReactNode;
-};
-
-export default function BusBoardingHeader({ busId, children }: BusBoardingHeaderProps) {
+export default function BusBoardingControl({ busId }: { busId: number }) {
   const id = useId();
   const panelId = id + '-panel';
   const hintId = id + '-hint';
@@ -90,47 +85,49 @@ export default function BusBoardingHeader({ busId, children }: BusBoardingHeader
   };
 
   return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-4 border-b border-slate-100 pb-5 sm:gap-x-6">
-      {children}
-      <button
-        aria-controls={panelId}
-        aria-expanded={boardingOpen}
-        className={`flex min-h-16 w-[4.5rem] flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-center text-xs font-semibold text-white shadow-sm hover:bg-blue-800 sm:w-20 ${boardingOpen ? 'bg-blue-900' : 'bg-blue-700'}`}
-        onClick={() => setBoardingOpen((open) => !open)}
-        type="button"
-      >
-        <Icon className="text-xl">{boardingOpen ? 'close' : 'directions_bus'}</Icon>
-        <span>Inside bus</span>
-      </button>
-      <div className="col-span-2 w-full min-w-0 justify-self-end sm:max-w-sm" hidden={!boardingOpen} id={panelId}>
+    <>
+      <div aria-hidden="true" className={boardingOpen ? 'h-44' : 'h-14'} />
+      <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] z-30 flex flex-col-reverse items-end gap-2 md:bottom-[max(1.25rem,env(safe-area-inset-bottom))] md:right-5">
         <button
-          aria-busy={checkingLocation}
-          aria-checked={onBoard}
-          aria-describedby={hintId}
-          aria-label="I'm inside this bus"
-          className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-left enabled:hover:border-blue-300 sm:px-4"
-          disabled={checkingLocation}
-          onClick={toggleBoarding}
-          role="switch"
+          aria-controls={panelId}
+          aria-expanded={boardingOpen}
+          className={`flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-white shadow-md hover:bg-blue-800 ${boardingOpen ? 'bg-blue-900' : 'bg-blue-700'}`}
+          onClick={() => setBoardingOpen((open) => !open)}
           type="button"
         >
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-slate-900">I’m inside this bus</span>
-            <span className="mt-0.5 block text-xs text-slate-600" id={hintId}>
-              {checkingLocation ? 'Getting your location…' : onBoard ? 'Turn off when you get off.' : 'Location access required.'}
-            </span>
-          </span>
-          <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-700">
-            <span className={`flex h-6 w-10 items-center rounded-full p-0.5 ${onBoard ? 'bg-blue-700' : 'bg-slate-500'}`}>
-              <span className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${onBoard ? 'translate-x-4' : ''}`} />
-            </span>
-            <span className="w-5">{onBoard ? 'Yes' : 'No'}</span>
-          </span>
+          <Icon className="text-xl">{boardingOpen ? 'close' : 'directions_bus'}</Icon>
+          <span className="text-sm font-semibold">Inside bus</span>
         </button>
-        {locationError && (
-          <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950" role="status">{locationError}</p>
-        )}
+        <div className="max-h-[calc(100dvh-9rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-lg" hidden={!boardingOpen} id={panelId}>
+          <button
+            aria-busy={checkingLocation}
+            aria-checked={onBoard}
+            aria-describedby={hintId}
+            aria-label="I'm inside this bus"
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-left enabled:hover:border-blue-300 sm:px-4"
+            disabled={checkingLocation}
+            onClick={toggleBoarding}
+            role="switch"
+            type="button"
+          >
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold text-slate-900">I’m inside this bus</span>
+              <span className="mt-0.5 block text-xs text-slate-600" id={hintId}>
+                {checkingLocation ? 'Getting your location…' : onBoard ? 'Turn off when you get off.' : 'Location access required.'}
+              </span>
+            </span>
+            <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <span className={`flex h-6 w-10 items-center rounded-full p-0.5 ${onBoard ? 'bg-blue-700' : 'bg-slate-500'}`}>
+                <span className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${onBoard ? 'translate-x-4' : ''}`} />
+              </span>
+              <span className="w-5">{onBoard ? 'Yes' : 'No'}</span>
+            </span>
+          </button>
+          {locationError && (
+            <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950" role="status">{locationError}</p>
+          )}
+        </div>
       </div>
-    </header>
+    </>
   );
 }

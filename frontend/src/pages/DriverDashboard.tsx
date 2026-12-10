@@ -66,6 +66,7 @@ export default function DriverDashboard() {
           setGpsError('');
           setTrip((current) => current?.trip_key === tripKey ? {
             ...current,
+            passed_count: Math.max(current.passed_count, updated.passed_count),
             gps_fresh: updated.gps_fresh,
             location_at: updated.location_at,
             latitude: updated.latitude,

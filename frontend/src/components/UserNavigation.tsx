@@ -11,7 +11,6 @@ export function UserHeader() {
         </Link>
         <nav aria-label="Main navigation" className="hidden items-center justify-between gap-2 text-sm md:flex">
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/">Home</Link>
-          <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/#search">Search Buses</Link>
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/#routes">Routes</Link>
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/driver/login">Driver</Link>
           <Link className="min-h-11 flex items-center rounded-lg border border-slate-300 px-3 font-medium text-slate-700 hover:bg-slate-50" to="/admin/login">Admin</Link>
