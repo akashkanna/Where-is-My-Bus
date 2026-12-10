@@ -115,6 +115,28 @@ Open [Admin sign-in](http://127.0.0.1:5174/admin/login). In **Drivers**, create 
 
 ## Build both frontends
 
+### Android User/Driver debug APK
+
+Start the PHP API on port 8000. Connect an Android device with USB debugging enabled or start an Android Studio emulator. From PowerShell at the repository root, forward the device's API port to the PC.
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:8000 tcp:8000
+```
+
+To rebuild the APK after editing the app, use Android SDK 35 and JDK 21. This machine's project JDK is under `%LOCALAPPDATA%\WhereIsMyBus\jdk21`. Select that JDK in Android Studio's Gradle settings when opening this project.
+
+```powershell
+npm run build:user
+npx cap sync android
+$env:JAVA_HOME = (Get-ChildItem "$env:LOCALAPPDATA\WhereIsMyBus\jdk21" -Directory | Select-Object -First 1).FullName
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+.\user-driver\android\gradlew.bat -p user-driver/android assembleDebug
+```
+
+Open `user-driver/android` in Android Studio to run on a device. The APK is at `user-driver/android/app/build/outputs/apk/debug/app-debug.apk`. For a standalone deployment, set `VITE_API_BASE_URL` to the hosted HTTPS PHP origin before building and syncing.
+
+### Web builds
+
 From the repository root:
 
 ```powershell

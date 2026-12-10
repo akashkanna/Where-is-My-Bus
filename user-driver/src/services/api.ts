@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+
 export type AdminUser = {
   id: number;
   organization_id: number;
@@ -81,7 +83,7 @@ export type DriverTripDashboard = { buses: DriverBus[]; bus: DriverBus | null; r
 type SaveDriver = { driver_id: string; driver_name: string; phone_number: string; password?: string };
 
 let csrfToken = '';
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (Capacitor.isNativePlatform() ? 'http://127.0.0.1:8000' : '');
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method ?? 'GET').toUpperCase();
