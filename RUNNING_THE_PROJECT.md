@@ -7,7 +7,7 @@ Use PowerShell from the repository root, the folder containing `package.json`.
 | Folder | Contents | How to run locally |
 | --- | --- | --- |
 | `backend/` | PHP API, database schema and migrations in `backend/database/`, and admin setup script | Start MySQL, then run the PHP command below |
-| `user-driver/` | Passenger search and bus tracking, plus Driver sign-in and dashboard | `npm run dev:user` from the repository root |
+| `user-driver/` | Passenger search and bus tracking, plus Driver sign-in and dashboard | `npm run dev:user-driver` from the repository root |
 | `admin/` | Admin sign-in and management of buses, routes, stops, and drivers | `npm run dev:admin` from the repository root |
 
 Both frontend apps share one dependency install at the repository root.
@@ -86,8 +86,10 @@ Open a second PowerShell terminal at the repository root. Run `npm ci` on first 
 
 ```powershell
 npm ci
-npm run dev:user
+npm run dev:user-driver
 ```
+
+`npm run dev:user` also starts the same app.
 
 - [Passenger home](http://127.0.0.1:5173/)
 - [Driver sign-in](http://127.0.0.1:5173/driver/login)
@@ -106,6 +108,8 @@ Open [Admin sign-in](http://127.0.0.1:5174/admin/login). In **Drivers**, create 
 
 - Open the [User/Driver API](http://127.0.0.1:5173/api/stops.php) and the [Admin API](http://127.0.0.1:5174/api/stops.php). Both should return JSON with a `data` array. For a new organization, add stops, an ordered route, and a bus assigned to that route to populate public search.
 - If a proxy request fails, check the [PHP API directly](http://127.0.0.1:8000/api/stops.php). For a database error, check that MySQL is running and verify the API terminal's `DB_*` values.
+- If npm reports `ENOENT` for `package.json`, return to the repository root before running npm commands.
+- If `npm ci` reports `EPERM` for `esbuild.exe` on Windows, stop both Vite servers with `Ctrl+C`, then rerun `npm ci` from the repository root. Start Vite after the install succeeds. An interrupted install can leave the `vite` command unavailable.
 - If port `5173` or `5174` is busy, stop the old server using it before starting the corresponding app. Use the listed `127.0.0.1` URLs consistently for PHP sessions across the two ports.
 - To stop the project, press `Ctrl+C` in each app terminal and the PHP terminal. Stop MySQL if you started it for this project.
 
