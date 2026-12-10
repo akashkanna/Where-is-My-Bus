@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { api, Stop } from '../../services/api.ts';
-import { useTransit } from '../../context/TransitContext.tsx';
+import { api, Stop } from '../../../user-driver/src/services/api.ts';
+import { useTransit } from '../../../user-driver/src/context/TransitContext.tsx';
 
 type StopForm = { name: string; latitude: string; longitude: string };
 const blankStop = (): StopForm => ({ name: '', latitude: '', longitude: '' });

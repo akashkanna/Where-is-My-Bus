@@ -1,46 +1,29 @@
 # Running Where Is My Bus
 
-Follow these steps to run the project locally on Windows.
+Use PowerShell from the repository root, the folder containing `package.json`.
 
-## Requirements
+## Project folders
 
-- Node.js 20 or newer and npm
-- PHP 8.1 or newer with the `pdo_mysql` extension
-- MySQL 8.0 or compatible MariaDB
+| Folder | Contents | How to run locally |
+| --- | --- | --- |
+| `backend/` | PHP API, database schema and migrations in `backend/database/`, and admin setup script | Start MySQL, then run the PHP command below |
+| `user-driver/` | Passenger search and bus tracking, plus Driver sign-in and dashboard | `npm run dev:user` from the repository root |
+| `admin/` | Admin sign-in and management of buses, routes, stops, and drivers | `npm run dev:admin` from the repository root |
 
-The commands below assume the default XAMPP paths:
+Both frontend apps share one dependency install at the repository root.
+
+## 1. Start MySQL and prepare the database
+
+Install Node.js 20 or newer with npm, PHP 8.1 or newer with `pdo_mysql`, and MySQL 8.0 or compatible MariaDB. Start **MySQL** in the XAMPP Control Panel or start your existing database service.
+
+For a fresh database, open the MySQL client from the repository root. The examples use the default XAMPP paths. Adjust the executable paths and connection settings for your installation. Add `--password` if your MySQL account requires a password.
 
 ```powershell
-$php = 'C:\xampp\php\php.exe'
 $mysql = 'C:\xampp\mysql\bin\mysql.exe'
-```
-
-If PHP or MySQL is installed elsewhere, update these paths to match your installation.
-
-## 1. Start MySQL
-
-Start **MySQL** from the XAMPP Control Panel, or start your database service another way. Apache is not required.
-
-Check that Node.js, npm, PHP, and the PHP MySQL extension are available:
-
-```powershell
-node --version
-npm --version
-& $php --version
-& $php -m | Select-String '^pdo_mysql$'
-```
-
-The last command should print `pdo_mysql`.
-
-## 2. Set up the database (first run only)
-
-Skip this step if the `bus_tracker` database is already set up. From the repository root, connect to MySQL:
-
-```powershell
 & $mysql --host=127.0.0.1 --port=3306 --user=root
 ```
 
-At the MySQL prompt, create the schema and an organization. Replace the example organization name and code with your own:
+At the MySQL prompt, import the schema and create an organization with your own name and code.
 
 ```sql
 source backend/database/schema.sql
@@ -51,13 +34,16 @@ VALUES ('Your Organization Name', 'YOUR-ORG-CODE');
 exit
 ```
 
-If your MySQL account requires a password, add `--password` to the MySQL command.
+If you already have an up-to-date `bus_tracker` database, use it directly. See the [database upgrade steps](./README.md#upgrade-a-legacy-database) for an older schema.
 
-## 3. Start the PHP API
+## 2. Start the PHP API
 
-Open a PowerShell terminal at the repository root. Set the database connection values; the defaults below match a typical local XAMPP installation:
+In PowerShell at the repository root, set the PHP executable and database connection details. The example `DB_PASS` is blank for a passwordless local MySQL account.
 
 ```powershell
+$php = 'C:\xampp\php\php.exe'
+& $php -m | Select-String '^pdo_mysql$'
+
 $env:DB_HOST = '127.0.0.1'
 $env:DB_PORT = '3306'
 $env:DB_NAME = 'bus_tracker'
@@ -65,45 +51,11 @@ $env:DB_USER = 'root'
 $env:DB_PASS = ''
 ```
 
-If the database has multiple active organizations, set the code for the one used by public bus searches:
+If there are multiple active organizations, set `$env:PUBLIC_ORGANIZATION_CODE` to the code for public bus searches.
 
-```powershell
-$env:PUBLIC_ORGANIZATION_CODE = 'YOUR-ORG-CODE'
-```
+### Create an admin on first setup
 
-Start the API server and leave this terminal open:
-
-```powershell
-$sessionDir = Join-Path $env:TEMP 'bus-tracker-php-sessions'
-New-Item -ItemType Directory -Force -Path $sessionDir | Out-Null
-& $php -d "session.save_path=$sessionDir" -S 127.0.0.1:8000 -t backend
-```
-
-## 4. Start the frontend
-
-Open a second PowerShell terminal at the repository root:
-
-```powershell
-Set-Location .\frontend
-npm ci
-npm run dev
-```
-
-`npm ci` is needed for the initial setup and after changes to `package-lock.json`. Leave this terminal open. Vite prints the local URL; by default it is:
-
-**http://127.0.0.1:5173/**
-
-If that port is in use, Vite may choose another port, such as `5174`.
-
-## 5. Verify the app
-
-Open **http://127.0.0.1:5173/api/stops.php**. A JSON response with a `data` array means the frontend proxy and API are connected. An empty array is normal if no stops have been added yet.
-
-For direct API troubleshooting, open **http://127.0.0.1:8000/api/stops.php**.
-
-## Optional: create or reset an admin
-
-Run this in the backend PowerShell terminal after setting the database variables and creating the organization. Use an active organization code. The password must be at least 12 characters:
+If you need to create or reset an admin, run this before starting PHP in the same PowerShell window. Use an active organization code and a password of at least 12 characters.
 
 ```powershell
 $env:ADMIN_ORGANIZATION_CODE = 'YOUR-ORG-CODE'
@@ -118,17 +70,54 @@ try {
 }
 ```
 
-Sign in at **http://127.0.0.1:5173/admin/login**. Admins can add stops, routes, buses, and driver accounts. Drivers sign in at **http://127.0.0.1:5173/driver/login**.
+### Run the API on port 8000
 
-## Stop the project
+```powershell
+$sessionDir = Join-Path $env:TEMP 'bus-tracker-php-sessions'
+New-Item -ItemType Directory -Force -Path $sessionDir | Out-Null
+& $php -d "session.save_path=$sessionDir" -S 127.0.0.1:8000 -t backend
+```
 
-Press `Ctrl+C` in both the frontend and backend terminals. Stop MySQL from the XAMPP Control Panel if you started it only for this project.
+Leave this terminal open.
 
-## Troubleshooting
+## 3. Start User and Driver
 
-- **API database connection error:** Confirm MySQL is running and that `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASS` match your database.
-- **PHP session permission error:** Start PHP with the `session.save_path` command shown above.
-- **Vite `/api` request fails:** Confirm the PHP API is running on port `8000`. Vite forwards `/api` requests to it.
-- **No bus search results:** Add stops, a route with its ordered stops, and a bus assigned to that route in the admin console.
+Open a second PowerShell terminal at the repository root. Run `npm ci` on first setup and after changes to `package-lock.json`.
 
-For database upgrades, feature details, and the API reference, see [README.md](./README.md).
+```powershell
+npm ci
+npm run dev:user
+```
+
+- [Passenger home](http://127.0.0.1:5173/)
+- [Driver sign-in](http://127.0.0.1:5173/driver/login)
+
+## 4. Start Admin
+
+Open a third PowerShell terminal at the repository root. The dependency install from step 3 is shared.
+
+```powershell
+npm run dev:admin
+```
+
+Open [Admin sign-in](http://127.0.0.1:5174/admin/login). In **Drivers**, create an account with a unique Driver ID, driver name, phone number, and a password of at least 12 characters. Drivers can then sign in and choose a bus in their dashboard.
+
+## Verify and stop
+
+- Open the [User/Driver API](http://127.0.0.1:5173/api/stops.php) and the [Admin API](http://127.0.0.1:5174/api/stops.php). Both should return JSON with a `data` array. For a new organization, add stops, an ordered route, and a bus assigned to that route to populate public search.
+- If a proxy request fails, check the [PHP API directly](http://127.0.0.1:8000/api/stops.php). For a database error, check that MySQL is running and verify the API terminal's `DB_*` values.
+- If port `5173` or `5174` is busy, stop the old server using it before starting the corresponding app. Use the listed `127.0.0.1` URLs consistently for PHP sessions across the two ports.
+- To stop the project, press `Ctrl+C` in each app terminal and the PHP terminal. Stop MySQL if you started it for this project.
+
+## Build both frontends
+
+From the repository root:
+
+```powershell
+npm run typecheck
+npm run build
+```
+
+The User/Driver output is in `user-driver/dist/`. The Admin output is in `admin/dist/`. To build one app, use `npm run build:user` or `npm run build:admin`.
+
+For deployment on separate origins, set `VITE_ADMIN_URL` and `VITE_USER_URL` to the respective full origins at build time. Serve each output with an HTML fallback for its client-side routes and forward `/api` on each origin to the PHP backend.

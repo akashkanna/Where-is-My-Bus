@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from '../../services/api.ts';
-import { useTransit } from '../../context/TransitContext.tsx';
+import { api } from '../../../user-driver/src/services/api.ts';
+import { useTransit } from '../../../user-driver/src/context/TransitContext.tsx';
 
 type Counts = { buses: number; routes: number; stops: number };
 

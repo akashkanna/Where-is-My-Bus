@@ -1,8 +1,9 @@
 .env
 backend/.env
 backend/vendor/
-frontend/node_modules/
-frontend/dist/
+/user-driver/dist/
+/admin/dist/
+.env.local
 node_modules/
 *.log
 .DS_Store

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import Icon from './Icon.tsx';
-import { api } from '../services/api.ts';
-import { useTransit } from '../context/TransitContext.tsx';
+import Icon from '../../user-driver/src/components/Icon.tsx';
+import { api } from '../../user-driver/src/services/api.ts';
+import { useTransit } from '../../user-driver/src/context/TransitContext.tsx';
+import { userPortalUrl } from '../../user-driver/src/services/portalLinks.ts';
 
 const links = [
   ['/admin', 'Dashboard'],
@@ -13,7 +14,7 @@ const links = [
 ];
 
 export default function AdminLayout() {
-  const { user, navigate, notify } = useTransit();
+  const { user, notify } = useTransit();
   const [navigationOpen, setNavigationOpen] = useState(false);
 
   useEffect(() => {
@@ -36,7 +37,7 @@ export default function AdminLayout() {
     } catch (error) {
       notify(`Could not end the administrator session: ${error.message}`);
     } finally {
-      navigate('/', { replace: true });
+      window.location.replace(userPortalUrl('/'));
     }
   };
 

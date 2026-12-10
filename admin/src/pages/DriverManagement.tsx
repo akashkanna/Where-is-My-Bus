@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { useTransit } from '../../context/TransitContext.tsx';
-import { api, DriverAccount } from '../../services/api.ts';
+import { useTransit } from '../../../user-driver/src/context/TransitContext.tsx';
+import { api, DriverAccount } from '../../../user-driver/src/services/api.ts';
 
 const fieldClass = 'mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900';
 

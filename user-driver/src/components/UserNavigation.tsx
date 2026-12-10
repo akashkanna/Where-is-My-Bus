@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import Icon from './Icon.tsx';
+import { adminPortalUrl } from '../services/portalLinks.ts';
 
 export function UserHeader() {
   return (
@@ -13,7 +14,7 @@ export function UserHeader() {
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/">Home</Link>
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/#routes">Routes</Link>
           <Link className="min-h-11 flex items-center rounded-lg px-3 font-medium text-slate-600 hover:text-blue-700" to="/driver/login">Driver</Link>
-          <Link className="min-h-11 flex items-center rounded-lg border border-slate-300 px-3 font-medium text-slate-700 hover:bg-slate-50" to="/admin/login">Admin</Link>
+          <a className="min-h-11 flex items-center rounded-lg border border-slate-300 px-3 font-medium text-slate-700 hover:bg-slate-50" href={adminPortalUrl('/admin/login')}>Admin</a>
         </nav>
       </div>
     </header>
@@ -39,9 +40,9 @@ export function UserBottomNav({ active }: UserBottomNavProps) {
         <Link className={linkClass(false)} to="/driver/login">
           <Icon>badge</Icon><span>Driver</span>
         </Link>
-        <Link className={linkClass(false)} to="/admin/login">
+        <a className={linkClass(false)} href={adminPortalUrl('/admin/login')}>
           <Icon>admin_panel_settings</Icon><span>Admin</span>
-        </Link>
+        </a>
       </div>
     </nav>
   );

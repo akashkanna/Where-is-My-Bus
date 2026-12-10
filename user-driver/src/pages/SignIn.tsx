@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.tsx';
 import { useTransit } from '../context/TransitContext.tsx';
 import { api } from '../services/api.ts';
+import { userPortalUrl } from '../services/portalLinks.ts';
 
 export default function SignIn({ role }: { role: 'admin' | 'driver' }) {
   const { setUser, sessionReady, user, navigate } = useTransit();
@@ -38,7 +39,7 @@ export default function SignIn({ role }: { role: 'admin' | 'driver' }) {
   return (
     <main className="grid min-h-screen place-items-center bg-slate-50 p-4">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <Link className="mb-8 inline-flex items-center gap-3 text-slate-900" to="/">
+        <Link className="mb-8 inline-flex items-center gap-3 text-slate-900" to={role === 'admin' ? userPortalUrl('/') : '/'} reloadDocument={role === 'admin'}>
           <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-700 text-white"><Icon filled>directions_bus</Icon></span>
           <span className="text-xl font-semibold">Where Is My Bus</span>
         </Link>
@@ -69,7 +70,7 @@ export default function SignIn({ role }: { role: 'admin' | 'driver' }) {
             {busy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
-        <Link className="mt-6 inline-block text-sm font-medium text-blue-700 hover:underline" to="/">Back to bus search</Link>
+        <Link className="mt-6 inline-block text-sm font-medium text-blue-700 hover:underline" to={role === 'admin' ? userPortalUrl('/') : '/'} reloadDocument={role === 'admin'}>Back to bus search</Link>
       </section>
     </main>
   );
