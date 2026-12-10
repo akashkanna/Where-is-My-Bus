@@ -17,6 +17,13 @@ api_run(static function (): void {
         json_response(['error' => 'Invalid bus id'], 400);
     }
     if ($method === 'GET') {
+        if (isset($_GET['number'])) {
+            $number = is_string($_GET['number']) ? trim($_GET['number']) : '';
+            if ($busId !== null || $number === '' || strlen($number) > 40) {
+                json_response(['error' => 'Invalid bus number lookup'], 400);
+            }
+            $controller->show($user, $number);
+        }
         if ($busId !== null) {
             $controller->show($user, $busId);
         }

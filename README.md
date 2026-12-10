@@ -141,7 +141,7 @@ Open `/api/stops.php` on the Vite URL, for example [127.0.0.1:5173/api/stops.php
 | `GET` | `/api/stops.php` | Public stop list |
 | `GET` | `/api/search.php?from=<stop-id>&to=<stop-id>` | Public route search |
 | `GET` | `/api/routes.php[?id=<route-id>]` | Public routes and route details |
-| `GET` | `/api/buses.php[?id=<bus-id>]` | Public bus information |
+| `GET` | `/api/buses.php[?id=<bus-id> or ?number=<bus-number>]` | Public bus information |
 | `POST` | `/api/auth.php?action=login` | Admin ID/password |
 | `POST` | `/api/auth.php?action=driver-login` | Driver ID/password |
 | `GET` | `/api/auth.php?action=me` | Current session |

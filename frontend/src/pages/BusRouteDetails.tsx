@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import BusBoardingControl from '../components/BusBoardingControl.tsx';
 import Icon from '../components/Icon.tsx';
 import { UserBottomNav, UserHeader } from '../components/UserNavigation.tsx';
 import StopTimeline from '../components/StopTimeline.tsx';
 import { api, Bus, RouteDetail } from '../services/api.ts';
+import { busDetailsPath } from '../services/busLinks.ts';
 import useLiveTrips from '../hooks/useLiveTrips.ts';
 
 type BusRoute = { bus: Bus; route: RouteDetail };
@@ -30,10 +31,15 @@ function BusRouteHeader({ bus, route }: BusRoute) {
 }
 
 export default function BusRouteDetails() {
-  const { busId } = useParams();
-  const trip = useLiveTrips().get(Number(busId));
-  const journey = useLocation().state as { fromStopId?: number; toStopId?: number } | null;
+  const { busReference } = useParams();
+  const { pathname, search, state } = useLocation();
+  const navigate = useNavigate();
+  const routeReference = busReference ?? new URLSearchParams(search).get('number');
+  const legacyId = busReference && /^\d+$/.test(busReference) ? Number(busReference) : null;
+  const journey = state as { fromStopId?: number; toStopId?: number } | null;
   const [busRoute, setBusRoute] = useState<BusRoute | null>(null);
+  const liveTrips = useLiveTrips();
+  const trip = busRoute ? liveTrips.get(busRoute.bus.id) : undefined;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const routeStops = busRoute?.route.stops ?? [];
@@ -47,8 +53,7 @@ export default function BusRouteDetails() {
     setError('');
     setLoading(true);
     const loadBusRoute = async () => {
-      const id = Number(busId);
-      if (!Number.isSafeInteger(id) || id < 1) {
+      if (!routeReference || (legacyId !== null && (!Number.isSafeInteger(legacyId) || legacyId < 1))) {
         if (active) {
           setError('This bus could not be found.');
           setLoading(false);
@@ -56,7 +61,13 @@ export default function BusRouteDetails() {
         return;
       }
       try {
-        const bus = await api.bus(id);
+        const bus = await (legacyId === null ? api.busByNumber(routeReference) : api.bus(legacyId));
+        if (!active) return;
+        const canonical = busDetailsPath(bus.bus_number);
+        if (legacyId !== null || canonical !== pathname + search) {
+          navigate(canonical, { replace: true, state });
+          return;
+        }
         if (bus.route_id === null) {
           if (active) setError('This bus is not assigned to a route.');
           return;
@@ -76,7 +87,7 @@ export default function BusRouteDetails() {
 
     void loadBusRoute();
     return () => { active = false; };
-  }, [busId]);
+  }, [legacyId, navigate, pathname, routeReference, search, state]);
 
   return (
     <div className="min-h-screen bg-white text-slate-900 md:bg-slate-50">

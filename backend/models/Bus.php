@@ -12,10 +12,11 @@ final class Bus
         return $statement->fetchAll();
     }
 
-    public function findForOrganization(int $organizationId, int $busId): ?array
+    public function findForOrganization(int $organizationId, int|string $reference): ?array
     {
-        $statement = $this->db->prepare('SELECT b.id, b.bus_number, b.bus_name, b.bus_type, b.registration_number, b.capacity, b.status, b.route_id, r.name AS route_name FROM buses b LEFT JOIN routes r ON r.id = b.route_id AND r.organization_id = b.organization_id WHERE b.organization_id = :organization_id AND b.id = :id LIMIT 1');
-        $statement->execute(['organization_id' => $organizationId, 'id' => $busId]);
+        $lookup = is_int($reference) ? 'b.id' : 'b.bus_number';
+        $statement = $this->db->prepare('SELECT b.id, b.bus_number, b.bus_name, b.bus_type, b.registration_number, b.capacity, b.status, b.route_id, r.name AS route_name FROM buses b LEFT JOIN routes r ON r.id = b.route_id AND r.organization_id = b.organization_id WHERE b.organization_id = :organization_id AND ' . $lookup . ' = :reference LIMIT 1');
+        $statement->execute(['organization_id' => $organizationId, 'reference' => $reference]);
         return $statement->fetch() ?: null;
     }
 

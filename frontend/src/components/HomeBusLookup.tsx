@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, Bus, LiveTrip, RouteSummary, Stop } from '../services/api.ts';
+import { busDetailsPath } from '../services/busLinks.ts';
 import Icon from './Icon.tsx';
 
 export type RecentSearch = { busId: number } | { fromId: number; toId: number };
@@ -51,15 +52,15 @@ export default function HomeBusLookup({ liveTrips, recentSearches, routesOpen, s
     || route.name.toLowerCase().includes(normalizedQuery)
     || route.code.toLowerCase().includes(normalizedQuery),
   ) : entries;
-  const openBus = (busId: number) => {
-    onOpenBus(busId);
-    navigate(`/bus/${busId}`);
+  const openBus = (bus: Bus) => {
+    onOpenBus(bus.id);
+    navigate(busDetailsPath(bus.bus_number));
   };
 
   const recentRows = recentSearches.flatMap((search) => {
     if ('busId' in search) {
       const entry = entries.find(({ bus }) => bus.id === search.busId);
-      return entry ? [{ key: `bus-${search.busId}`, title: entry.route.name, caption: `Bus ${entry.bus.bus_number}`, action: () => openBus(entry.bus.id) }] : [];
+      return entry ? [{ key: `bus-${search.busId}`, title: entry.route.name, caption: `Bus ${entry.bus.bus_number}`, action: () => openBus(entry.bus) }] : [];
     }
     const from = stops.find((stop) => stop.id === search.fromId);
     const to = stops.find((stop) => stop.id === search.toId);
@@ -70,7 +71,7 @@ export default function HomeBusLookup({ liveTrips, recentSearches, routesOpen, s
       <section aria-label="Bus number and route search">
         <form className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-300 bg-white p-1.5 shadow-sm transition-[border-color,box-shadow] focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100" onSubmit={(event) => {
           event.preventDefault();
-          if (normalizedQuery && matches.length === 1) openBus(matches[0].bus.id);
+          if (normalizedQuery && matches.length === 1) openBus(matches[0].bus);
           else setLookupOpen(true);
         }}>
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
@@ -100,7 +101,7 @@ export default function HomeBusLookup({ liveTrips, recentSearches, routesOpen, s
             <ul aria-label="Matching buses" className="max-h-64 divide-y divide-slate-200 overflow-y-auto">
               {matches.map(({ bus, route }) => (
                 <li className="py-2" key={bus.id}>
-                  <Link className="flex min-h-11 items-center justify-between gap-2 rounded-md text-sm font-semibold text-slate-900 hover:text-blue-700" onClick={() => onOpenBus(bus.id)} to={`/bus/${bus.id}`}>
+                  <Link className="flex min-h-11 items-center justify-between gap-2 rounded-md text-sm font-semibold text-slate-900 hover:text-blue-700" onClick={() => onOpenBus(bus.id)} to={busDetailsPath(bus.bus_number)}>
                     <span className="min-w-0 break-words">
                       Bus {bus.bus_number}<span className="block text-xs font-normal text-slate-600">{route.name} · {route.code}</span>
                     </span>

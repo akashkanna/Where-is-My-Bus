@@ -75,7 +75,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<UserHome />} />
         <Route path="/search" element={<Navigate replace to={new URLSearchParams(location.search).get('filter') === 'route' ? '/#routes' : '/#search'} />} />
-        <Route path="/bus/:busId" element={<BusRouteDetails />} />
+        <Route path="/bus/by-number" element={<BusRouteDetails />} />
+        <Route path="/bus/:busReference" element={<BusRouteDetails />} />
         <Route path="/admin/login" element={<SignIn key="admin" role="admin" />} />
         <Route path="/driver/login" element={<SignIn key="driver" role="driver" />} />
         <Route path="/driver" element={<AccountGate role="DRIVER"><DriverDashboard /></AccountGate>} />

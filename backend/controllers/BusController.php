@@ -20,9 +20,9 @@ final class BusController
         json_response(['data' => $buses]);
     }
 
-    public function show(array $user, int $busId): never
+    public function show(array $user, int|string $reference): never
     {
-        $bus = (new Bus($this->db))->findForOrganization((int) $user['organization_id'], $busId);
+        $bus = (new Bus($this->db))->findForOrganization((int) $user['organization_id'], $reference);
         if ($bus === null) {
             json_response(['error' => 'Bus not found'], 404);
         }

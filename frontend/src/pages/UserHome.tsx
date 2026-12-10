@@ -5,6 +5,7 @@ import Icon from '../components/Icon.tsx';
 import { UserBottomNav, UserHeader } from '../components/UserNavigation.tsx';
 import useLiveTrips from '../hooks/useLiveTrips.ts';
 import { api, BusSearchResult, Stop } from '../services/api.ts';
+import { busDetailsPath } from '../services/busLinks.ts';
 
 type StopPickerProps = {
   id: string;
@@ -289,7 +290,7 @@ export default function UserHome() {
                       className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50 sm:gap-4 sm:p-4"
                       onClick={() => remember({ busId: match.bus.id })}
                       state={{ fromStopId: from?.id, toStopId: to?.id }}
-                      to={`/bus/${match.bus.id}`}
+                      to={busDetailsPath(match.bus.bus_number)}
                     >
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon className="text-xl">directions_bus</Icon></span>
                       <div className="min-w-0 flex-1">
