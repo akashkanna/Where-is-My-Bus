@@ -12,7 +12,7 @@ type BusRoute = { bus: Bus; route: RouteDetail };
 
 function BusRouteHeader({ bus, route }: BusRoute) {
   const status = bus.status === 'ACTIVE'
-    ? { label: 'In service', style: 'bg-slate-100 text-slate-600' }
+    ? { label: 'Active', style: 'bg-slate-100 text-slate-600' }
     : bus.status === 'MAINTENANCE'
       ? { label: 'Maintenance', style: 'bg-amber-50 text-amber-800' }
       : { label: 'Inactive', style: 'bg-slate-100 text-slate-600' };
