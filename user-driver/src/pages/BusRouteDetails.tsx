@@ -130,6 +130,14 @@ export default function BusRouteDetails() {
         {busRoute && (
           <article className="mt-1 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:mt-3 sm:p-6">
             <BusRouteHeader {...busRoute} key={busRoute.bus.id} />
+            {!trip && (
+              <section aria-label="Trip status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" role="status">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                  <Icon className="text-sm">schedule</Icon>Not Started
+                </span>
+                <p className="text-xs text-slate-600">Waiting for driver to start the trip</p>
+              </section>
+            )}
             {trip && (
               <section aria-label="Live trip" className="mt-4 space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-950" aria-live="polite">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -139,10 +147,9 @@ export default function BusRouteDetails() {
                 {nextLiveStop && <p className="break-words text-xs">Next stop: <strong>{nextLiveStop.stop_name}</strong></p>}
                 {trip.gps_fresh && trip.speed_mps !== null && <p className="text-xs">Speed: {Math.round(trip.speed_mps * 3.6)} km/h</p>}
                 {trip.latitude !== null && trip.longitude !== null && <a className="inline-flex min-h-11 items-center text-xs font-semibold underline" href={`https://www.openstreetmap.org/?mlat=${trip.latitude}&mlon=${trip.longitude}#map=16/${trip.latitude}/${trip.longitude}`} rel="noreferrer" target="_blank">View bus location on map</a>}
-                {trip.alert_message && <p className="break-words rounded-lg bg-white px-2.5 py-2 text-sm font-semibold text-slate-900">Driver alert: {trip.alert_message}</p>}
               </section>
             )}
-            <StopTimeline isTripStarted={Boolean(trip)} passedCount={trip?.passed_count} stops={stops} />
+            <StopTimeline alertMessage={trip?.alert_message} isTripStarted={Boolean(trip)} passedCount={trip?.passed_count} stops={stops} />
           </article>
         )}
         {busRoute && <BusBoardingControl busId={busRoute.bus.id} key={busRoute.bus.id} />}
