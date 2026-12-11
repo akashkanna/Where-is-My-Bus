@@ -17,6 +17,13 @@ api_run(static function (): void {
         json_response(['error' => 'Invalid bus id'], 400);
     }
     if ($method === 'GET') {
+        if (isset($_GET['registration_number'])) {
+            $registrationNumber = is_string($_GET['registration_number']) ? trim($_GET['registration_number']) : '';
+            if ($busId !== null || isset($_GET['number']) || $registrationNumber === '' || strlen($registrationNumber) > 40) {
+                json_response(['error' => 'Invalid bus registration lookup'], 400);
+            }
+            $controller->showByRegistrationNumber($user, $registrationNumber);
+        }
         if (isset($_GET['number'])) {
             $number = is_string($_GET['number']) ? trim($_GET['number']) : '';
             if ($busId !== null || $number === '' || strlen($number) > 40) {

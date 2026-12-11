@@ -10,21 +10,43 @@ import useLiveTrips from '../hooks/useLiveTrips.ts';
 
 type BusRoute = { bus: Bus; route: RouteDetail };
 
+function isNotFound(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'status' in error && error.status === 404;
+}
+
+async function loadBusByReference(reference: string): Promise<Bus> {
+  try {
+    return await api.busByRegistrationNumber(reference);
+  } catch (registrationError) {
+    if (!isNotFound(registrationError)) throw registrationError;
+  }
+
+  try {
+    return await api.busByNumber(reference);
+  } catch (numberError) {
+    if (!isNotFound(numberError) || !/^\d+$/.test(reference)) throw numberError;
+    const id = Number(reference);
+    if (!Number.isSafeInteger(id) || id < 1) throw numberError;
+    return api.bus(id);
+  }
+}
+
 function BusRouteHeader({ bus, route }: BusRoute) {
-  const status = bus.status === 'ACTIVE'
-    ? { label: 'Active', style: 'bg-slate-100 text-slate-600' }
-    : bus.status === 'MAINTENANCE'
-      ? { label: 'Maintenance', style: 'bg-amber-50 text-amber-800' }
-      : { label: 'Inactive', style: 'bg-slate-100 text-slate-600' };
+  const metadata = [bus.registration_number, bus.bus_name, `${route.stops.length} Stops`]
+    .filter((value): value is string => Boolean(value?.trim()));
 
   return (
-    <header className="border-b border-slate-100 pb-5">
+    <header className="flex items-center gap-3">
+      <Link
+        aria-label="Back to bus search"
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F1F3F5] text-gray-900 hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+        to="/#search"
+      >
+        <Icon>arrow_back</Icon>
+      </Link>
       <div className="min-w-0">
-        <h1 className="break-words text-lg font-bold leading-tight text-slate-950 sm:text-2xl">Bus {bus.bus_number} <span aria-hidden="true">·</span> {route.name}</h1>
-        <p className="mt-1 break-words text-xs text-slate-600 sm:text-sm">{route.stops.length} stops <span aria-hidden="true">·</span> Route {route.code} <span aria-hidden="true">·</span> {bus.bus_type}</p>
-        <div className="mt-2">
-          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${status.style}`}>{status.label}</span>
-        </div>
+        <h1 className="break-words text-base font-bold leading-tight text-gray-900 sm:text-lg">Bus {bus.bus_number} <span aria-hidden="true">•</span> {route.name}</h1>
+        <p className="mt-0.5 break-words text-[12.5px] leading-tight text-gray-500">{metadata.join(' • ')}</p>
       </div>
     </header>
   );
@@ -32,11 +54,10 @@ function BusRouteHeader({ bus, route }: BusRoute) {
 
 export default function BusRouteDetails() {
   const { busReference } = useParams();
-  const { pathname, search, state } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const routeReference = busReference ?? new URLSearchParams(search).get('number');
-  const legacyId = busReference && /^\d+$/.test(busReference) ? Number(busReference) : null;
-  const journey = state as { fromStopId?: number; toStopId?: number } | null;
+  const legacyByNumberUrl = pathname === '/bus/by-number';
+  const routeReference = legacyByNumberUrl ? new URLSearchParams(search).get('number') : busReference;
   const [busRoute, setBusRoute] = useState<BusRoute | null>(null);
   const liveTrips = useLiveTrips();
   const trip = busRoute ? liveTrips.get(busRoute.bus.id) : undefined;
@@ -53,7 +74,7 @@ export default function BusRouteDetails() {
     setError('');
     setLoading(true);
     const loadBusRoute = async () => {
-      if (!routeReference || (legacyId !== null && (!Number.isSafeInteger(legacyId) || legacyId < 1))) {
+      if (!routeReference) {
         if (active) {
           setError('This bus could not be found.');
           setLoading(false);
@@ -61,11 +82,16 @@ export default function BusRouteDetails() {
         return;
       }
       try {
-        const bus = await (legacyId === null ? api.busByNumber(routeReference) : api.bus(legacyId));
+        let bus: Bus;
+        if (legacyByNumberUrl) {
+          bus = await api.busByNumber(routeReference);
+        } else {
+          bus = await loadBusByReference(routeReference);
+        }
         if (!active) return;
-        const canonical = busDetailsPath(bus.bus_number);
-        if (legacyId !== null || canonical !== pathname + search) {
-          navigate(canonical, { replace: true, state });
+        const canonical = busDetailsPath(bus.registration_number, bus.bus_number);
+        if (legacyByNumberUrl || canonical !== pathname + search) {
+          navigate(canonical, { replace: true });
           return;
         }
         if (bus.route_id === null) {
@@ -87,15 +113,12 @@ export default function BusRouteDetails() {
 
     void loadBusRoute();
     return () => { active = false; };
-  }, [legacyId, navigate, pathname, routeReference, search, state]);
+  }, [legacyByNumberUrl, navigate, pathname, routeReference, search]);
 
   return (
     <div className="min-h-screen bg-white text-slate-900 md:bg-slate-50">
       <div className="hidden md:block"><UserHeader /></div>
       <main className="mx-auto w-full max-w-3xl px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pt-5 md:pb-12">
-        <Link className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-blue-700 hover:text-blue-900" to="/#search">
-          <Icon>arrow_back</Icon>Back to bus search
-        </Link>
         {loading && <p className="mt-6 text-sm text-slate-500" role="status">Loading route details…</p>}
         {!loading && error && (
           <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5" role="alert">
@@ -110,7 +133,6 @@ export default function BusRouteDetails() {
             {trip && (
               <section aria-label="Live trip" className="mt-4 space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-950" aria-live="polite">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="inline-flex items-center gap-1.5 font-bold"><Icon>my_location</Icon>Active trip</span>
                   <span className="text-xs">{trip.service_period === 'MORNING' ? 'Morning Pickup' : 'Evening Drop'}</span>
                 </div>
                 <p className="text-xs">{trip.gps_fresh ? 'GPS updated at ' + new Date(trip.location_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Waiting for a fresh GPS update'}</p>
@@ -120,7 +142,7 @@ export default function BusRouteDetails() {
                 {trip.alert_message && <p className="break-words rounded-lg bg-white px-2.5 py-2 text-sm font-semibold text-slate-900">Driver alert: {trip.alert_message}</p>}
               </section>
             )}
-            <StopTimeline fromStopId={journey?.fromStopId} passedCount={trip?.passed_count} stops={stops} toStopId={journey?.toStopId} />
+            <StopTimeline isTripStarted={Boolean(trip)} passedCount={trip?.passed_count} stops={stops} />
           </article>
         )}
         {busRoute && <BusBoardingControl busId={busRoute.bus.id} key={busRoute.bus.id} />}

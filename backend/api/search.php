@@ -21,7 +21,7 @@ api_run(static function (): void {
 
     $db = Database::connection();
     $user = request_organization($db);
-    $statement = $db->prepare('SELECT r.id AS route_id, r.name AS route_name, b.id AS bus_id, b.bus_number, b.bus_name, b.bus_type, b.status, source.stop_order AS start_order, destination.stop_order AS end_order FROM route_stops source JOIN route_stops destination ON destination.route_id = source.route_id AND destination.organization_id = source.organization_id JOIN routes r ON r.id = source.route_id AND r.organization_id = source.organization_id JOIN buses b ON b.route_id = r.id AND b.organization_id = r.organization_id WHERE source.organization_id = :organization_id AND source.stop_id = :from_id AND destination.stop_id = :to_id AND destination.stop_order > source.stop_order AND b.status = \'ACTIVE\' ORDER BY r.name, b.bus_number');
+    $statement = $db->prepare('SELECT r.id AS route_id, r.name AS route_name, b.id AS bus_id, b.bus_number, b.bus_name, b.bus_type, b.registration_number, b.status, source.stop_order AS start_order, destination.stop_order AS end_order FROM route_stops source JOIN route_stops destination ON destination.route_id = source.route_id AND destination.organization_id = source.organization_id JOIN routes r ON r.id = source.route_id AND r.organization_id = source.organization_id JOIN buses b ON b.route_id = r.id AND b.organization_id = r.organization_id WHERE source.organization_id = :organization_id AND source.stop_id = :from_id AND destination.stop_id = :to_id AND destination.stop_order > source.stop_order AND b.status = \'ACTIVE\' ORDER BY r.name, b.bus_number');
     $statement->execute([
         'organization_id' => (int) $user['organization_id'],
         'from_id' => $fromId,
@@ -46,6 +46,7 @@ api_run(static function (): void {
                 'bus_number' => $match['bus_number'],
                 'bus_name' => $match['bus_name'],
                 'bus_type' => $match['bus_type'],
+                'registration_number' => $match['registration_number'],
                 'status' => $match['status'],
             ],
             'route' => [

@@ -54,7 +54,7 @@ export default function HomeBusLookup({ liveTrips, recentSearches, routesOpen, s
   ) : entries;
   const openBus = (bus: Bus) => {
     onOpenBus(bus.id);
-    navigate(busDetailsPath(bus.bus_number));
+    navigate(busDetailsPath(bus.registration_number, bus.bus_number));
   };
 
   const recentRows = recentSearches.flatMap((search) => {
@@ -101,7 +101,7 @@ export default function HomeBusLookup({ liveTrips, recentSearches, routesOpen, s
             <ul aria-label="Matching buses" className="max-h-64 divide-y divide-slate-200 overflow-y-auto">
               {matches.map(({ bus, route }) => (
                 <li className="py-2" key={bus.id}>
-                  <Link className="flex min-h-11 items-center justify-between gap-2 rounded-md text-sm font-semibold text-slate-900 hover:text-blue-700" onClick={() => onOpenBus(bus.id)} to={busDetailsPath(bus.bus_number)}>
+                  <Link className="flex min-h-11 items-center justify-between gap-2 rounded-md text-sm font-semibold text-slate-900 hover:text-blue-700" onClick={() => onOpenBus(bus.id)} to={busDetailsPath(bus.registration_number, bus.bus_number)}>
                     <span className="min-w-0 break-words">
                       Bus {bus.bus_number}<span className="block text-xs font-normal text-slate-600">{route.name} · {route.code}</span>
                     </span>

@@ -9,14 +9,21 @@ export function formatTime(value: string | null) {
   return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
 }
 
-export default function StopTimeline({ stops, fromStopId, toStopId, passedCount }: { stops: RouteStop[]; fromStopId?: number; toStopId?: number; passedCount?: number }) {
+export default function StopTimeline({
+  stops,
+  passedCount,
+  isTripStarted = false,
+}: {
+  stops: RouteStop[];
+  passedCount?: number;
+  isTripStarted?: boolean;
+}) {
   const busMarkerIndex = passedCount === undefined ? -1 : Math.min(passedCount, stops.length - 1);
   return (
     <ol aria-label="Bus stops in route order" className="mt-3">
       {stops.map((stop, index) => {
         const isStart = index === 0;
         const isEnd = index === stops.length - 1;
-        const isDestination = stop.stop_id === toStopId;
         const isPassed = passedCount !== undefined && index < passedCount;
         const hasBus = index === busMarkerIndex;
         return (
@@ -26,13 +33,25 @@ export default function StopTimeline({ stops, fromStopId, toStopId, passedCount 
               {hasBus && <span className="sr-only">{isPassed ? 'Bus reached the end' : `Bus approaching ${stop.stop_name}`}</span>}
               {hasBus || isPassed || isEnd ? <Icon className="text-sm">{hasBus ? 'directions_bus' : isPassed ? 'check' : 'flag'}</Icon> : <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />}
             </span>
-            <div className={`grid min-w-0 flex-1 items-start gap-y-1 rounded-xl border px-2.5 py-2 sm:px-3 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:gap-x-4 ${isDestination ? 'border-blue-300 bg-blue-50' : 'border-transparent'}`}>
+            <div className="grid min-w-0 flex-1 items-start gap-y-1 border border-transparent px-2.5 py-2 sm:px-3 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] md:gap-x-4">
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <h3 className="min-w-0 break-words text-sm font-semibold leading-5 text-slate-900 sm:text-base">{stop.stop_name}</h3>
-                {stop.stop_id === fromStopId && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Board here</span>}
-                {isDestination && <span className="rounded-full bg-blue-700 px-2 py-0.5 text-xs font-semibold text-white">Your stop</span>}
-                {isStart && stop.stop_id !== fromStopId && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Start</span>}
-                {isEnd && !isDestination && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">End</span>}
+                {isStart && (
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                    isTripStarted
+                      ? 'animate-pulse border border-emerald-300 bg-emerald-100 text-emerald-800'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}>
+                    {isTripStarted && (
+                      <span aria-hidden="true" className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-600" />
+                      </span>
+                    )}
+                    Start
+                  </span>
+                )}
+                {isEnd && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">End</span>}
               </div>
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs leading-5 text-slate-600 sm:text-sm md:grid md:grid-cols-2">
                 <span>Arrival: <strong className="font-medium text-slate-800">{formatTime(stop.arrival_time)}</strong></span>

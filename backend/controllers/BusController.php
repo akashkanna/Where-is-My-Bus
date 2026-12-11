@@ -12,9 +12,6 @@ final class BusController
             $bus['id'] = (int) $bus['id'];
             $bus['capacity'] = (int) $bus['capacity'];
             $bus['route_id'] = $bus['route_id'] === null ? null : (int) $bus['route_id'];
-            if (($user['role'] ?? '') !== 'ADMIN') {
-                unset($bus['registration_number']);
-            }
         }
         unset($bus);
         json_response(['data' => $buses]);
@@ -29,9 +26,18 @@ final class BusController
         $bus['id'] = (int) $bus['id'];
         $bus['capacity'] = (int) $bus['capacity'];
         $bus['route_id'] = $bus['route_id'] === null ? null : (int) $bus['route_id'];
-        if (($user['role'] ?? '') !== 'ADMIN') {
-            unset($bus['registration_number']);
+        json_response(['data' => $bus]);
+    }
+
+    public function showByRegistrationNumber(array $user, string $registrationNumber): never
+    {
+        $bus = (new Bus($this->db))->findForOrganizationByRegistrationNumber((int) $user['organization_id'], $registrationNumber);
+        if ($bus === null) {
+            json_response(['error' => 'Bus not found'], 404);
         }
+        $bus['id'] = (int) $bus['id'];
+        $bus['capacity'] = (int) $bus['capacity'];
+        $bus['route_id'] = $bus['route_id'] === null ? null : (int) $bus['route_id'];
         json_response(['data' => $bus]);
     }
 

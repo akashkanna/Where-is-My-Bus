@@ -73,6 +73,7 @@ try {
 ### Run the API on port 8000
 
 ```powershell
+$php = 'C:\xampp\php\php.exe'
 $sessionDir = Join-Path $env:TEMP 'bus-tracker-php-sessions'
 New-Item -ItemType Directory -Force -Path $sessionDir | Out-Null
 & $php -d "session.save_path=$sessionDir" -S 127.0.0.1:8000 -t backend
