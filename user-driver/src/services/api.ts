@@ -71,6 +71,7 @@ export type TripPeriod = 'MORNING' | 'EVENING';
 export type TripPosition = { latitude: number; longitude: number; accuracy_m: number; speed_mps: number | null };
 export type LiveTrip = {
   bus_id: number;
+  driver_name: string | null;
   service_period: TripPeriod;
   passed_count: number;
   gps_fresh: boolean;
@@ -83,7 +84,17 @@ export type DriverTripDashboard = { buses: DriverBus[]; bus: DriverBus | null; r
 type SaveDriver = { driver_id: string; driver_name: string; phone_number: string; password?: string };
 
 let csrfToken = '';
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (Capacitor.isNativePlatform() ? 'http://127.0.0.1:8000' : '');
+const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '');
+// Web uses relative `/api` (Vite proxy in dev, same-origin in prod).
+// Mobile builds should set VITE_API_BASE_URL in `.env`; unset native builds fall back to the Android emulator host alias.
+const API_BASE = configuredApiBase || (Capacitor.isNativePlatform() ? 'http://10.0.2.2:8000' : '');
+if (Capacitor.isNativePlatform() && !configuredApiBase) {
+  console.warn('[api] VITE_API_BASE_URL is not set; falling back to http://10.0.2.2:8000. Set VITE_API_BASE_URL in .env for physical devices or production.');
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const method = (options.method ?? 'GET').toUpperCase();
@@ -99,13 +110,22 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     credentials: 'include',
   });
   if (response.status === 204) return {} as T;
-  const payload = await response.json().catch(() => ({}));
+  const body = await response.text();
+  let payload: unknown = null;
+  try {
+    payload = body ? JSON.parse(body) : null;
+  } catch {
+    if (response.ok) throw new Error('The server returned an invalid response.');
+  }
   if (!response.ok) {
-    const message = typeof payload.error === 'string' ? payload.error : `Request failed (${response.status})`;
+    const message = isObject(payload) && typeof payload.error === 'string'
+      ? payload.error
+      : `Request failed (${response.status})`;
     const error = new Error(message) as Error & { status: number };
     error.status = response.status;
     throw error;
   }
+  if (!isObject(payload)) throw new Error('The server returned an invalid response.');
   return payload as T;
 }
 

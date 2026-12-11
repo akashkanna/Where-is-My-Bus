@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 final class LiveTrip
 {
-    private const FIELDS = "t.bus_id, t.service_period, t.passed_count, t.alert_message,
+    private const FIELDS = "t.bus_id, d.driver_name, t.service_period, t.passed_count, t.alert_message,
         DATE_FORMAT(t.location_at, '%Y-%m-%dT%H:%i:%sZ') AS location_at,
         DATE_FORMAT(t.alert_at, '%Y-%m-%dT%H:%i:%sZ') AS alert_at,
         t.latitude, t.longitude, t.accuracy_m, t.speed_mps,

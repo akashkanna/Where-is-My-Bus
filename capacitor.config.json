@@ -1,7 +1,0 @@
-{
-  "appId": "com.whereismybus.userdriver",
-  "appName": "Where Is My Bus",
-  "webDir": "user-driver/dist",
-  "android": { "path": "user-driver/android" },
-  "plugins": { "CapacitorHttp": { "enabled": true } }
-}

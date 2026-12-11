@@ -149,6 +149,7 @@ export default function UserHome() {
   const [stops, setStops] = useState<Stop[]>([]);
   const [stopsLoading, setStopsLoading] = useState(true);
   const [stopsError, setStopsError] = useState('');
+  const [stopsRetryCount, setStopsRetryCount] = useState(0);
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
   const [from, setFrom] = useState<Stop | null>(null);
@@ -179,12 +180,14 @@ export default function UserHome() {
 
   useEffect(() => {
     let active = true;
+    setStopsLoading(true);
+    setStopsError('');
     api.stops()
       .then((loadedStops: Stop[]) => { if (active) setStops(loadedStops); })
-      .catch((error) => { if (active) setStopsError(error.message); })
+      .catch((error) => { if (active) setStopsError(error instanceof Error ? error.message : 'Unexpected error'); })
       .finally(() => { if (active) setStopsLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [stopsRetryCount]);
 
   const swap = () => {
     setFrom(to);
@@ -266,7 +269,22 @@ export default function UserHome() {
             </button>
           </form>
           {stopsLoading && <p className="mt-4 text-sm text-slate-500" role="status">Loading bus stops…</p>}
-          {stopsError && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">Could not load bus stops: {stopsError}</p>}
+          {stopsError && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+              <p>Could not load bus stops: {stopsError}</p>
+              <button
+                className="min-h-11 rounded-lg border border-red-200 bg-white px-4 font-semibold text-red-800 hover:bg-red-100 disabled:opacity-70"
+                disabled={stopsLoading}
+                onClick={() => {
+                  setStopsLoading(true);
+                  setStopsRetryCount((count) => count + 1);
+                }}
+                type="button"
+              >
+                {stopsLoading ? 'Retrying…' : 'Retry'}
+              </button>
+            </div>
+          )}
           {!stopsLoading && !stopsError && stops.length === 0 && <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">No bus stops are available yet.</p>}
           {searchError && <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{searchError}</p>}
         </section>

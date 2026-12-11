@@ -55,7 +55,7 @@ function api_run(callable $handler): never
             json_response(['error' => 'The requested change conflicts with existing records'], 409);
         }
         error_log((string) $exception);
-        json_response(['error' => 'Internal server error'], 500);
+        json_response(['error' => 'Database operation failed. Check the backend database connection and schema.'], 500);
     } catch (DomainException $exception) {
         json_response(['error' => $exception->getMessage()], 422);
     } catch (Throwable $exception) {

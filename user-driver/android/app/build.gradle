@@ -4,7 +4,7 @@ android {
     namespace "com.whereismybus.userdriver"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.whereismybus.userdriver"
+        applicationId "com.whereismybus.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

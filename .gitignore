@@ -1,13 +1,48 @@
+# Environment files
 .env
+.env.*
+!.env.example
 backend/.env
-backend/vendor/
-/user-driver/dist/
-/admin/dist/
-.env.local
+
+# Dependencies
 node_modules/
+backend/vendor/
+
+# Build output and caches
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# PHP
+.phpunit.result.cache
+
+# IDEs and editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS metadata
 .DS_Store
 Thumbs.db
+
+# Local certificates and signing files
+*.pem
+*.key
+*.p12
+
+# AI and Copilot workspace settings
 AGENTS.md
 .github/copilot-instructions.md
 .agent/

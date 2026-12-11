@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, LiveTrip } from '../services/api.ts';
 
-export default function useLiveTrips() {
+export default function useLiveTrips(): Map<number, LiveTrip> {
   const [trips, setTrips] = useState<LiveTrip[]>([]);
 
   useEffect(() => {

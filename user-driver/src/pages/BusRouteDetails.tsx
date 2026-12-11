@@ -31,6 +31,12 @@ async function loadBusByReference(reference: string): Promise<Bus> {
   }
 }
 
+function formatGpsTime(locationAt: string): string {
+  const date = new Date(locationAt);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 function BusRouteHeader({ bus, route }: BusRoute) {
   const metadata = [bus.registration_number, bus.bus_name, `${route.stops.length} Stops`]
     .filter((value): value is string => Boolean(value?.trim()));
@@ -39,14 +45,16 @@ function BusRouteHeader({ bus, route }: BusRoute) {
     <header className="flex items-center gap-3">
       <Link
         aria-label="Back to bus search"
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F1F3F5] text-gray-900 hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F1F3F5] text-gray-900 transition hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         to="/#search"
       >
-        <Icon>arrow_back</Icon>
+        <Icon className="text-[20px]">arrow_back</Icon>
       </Link>
       <div className="min-w-0">
-        <h1 className="break-words text-base font-bold leading-tight text-gray-900 sm:text-lg">Bus {bus.bus_number} <span aria-hidden="true">•</span> {route.name}</h1>
-        <p className="mt-0.5 break-words text-[12.5px] leading-tight text-gray-500">{metadata.join(' • ')}</p>
+        <h1 className="break-words text-[17px] font-bold leading-tight text-gray-900">
+          Bus {bus.bus_number} <span aria-hidden="true">•</span> {route.name}
+        </h1>
+        <p className="mt-0.5 break-words text-[12.5px] text-gray-500">{metadata.join(' • ')}</p>
       </div>
     </header>
   );
@@ -61,16 +69,29 @@ export default function BusRouteDetails() {
   const [busRoute, setBusRoute] = useState<BusRoute | null>(null);
   const liveTrips = useLiveTrips();
   const trip = busRoute ? liveTrips.get(busRoute.bus.id) : undefined;
+  const [manualPeriod, setManualPeriod] = useState<'MORNING' | 'EVENING' | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const selectedPeriod = manualPeriod ?? trip?.service_period ?? 'MORNING';
   const routeStops = busRoute?.route.stops ?? [];
-  const stops = trip?.service_period === 'EVENING' ? [...routeStops].reverse() : routeStops;
-  const nextLiveStop = trip ? stops[trip.passed_count] : null;
+  const stops = selectedPeriod === 'EVENING' ? [...routeStops].reverse() : routeStops;
+  const liveStops = trip?.service_period === 'EVENING' ? [...routeStops].reverse() : routeStops;
+  const nextLiveStop = trip ? liveStops[trip.passed_count] : null;
+  const isViewingLiveSession = Boolean(trip && trip.service_period === selectedPeriod);
+  const driverName = trip?.driver_name?.trim() || '';
+  const gpsTime = trip?.gps_fresh && trip.location_at ? formatGpsTime(trip.location_at) : '';
+  const gpsStatusText = gpsTime ? `GPS updated at ${gpsTime}` : 'Waiting for fresh GPS';
+  const summaryHeading = !trip
+    ? 'Status: Not Started'
+    : nextLiveStop
+      ? `Next stop: ${nextLiveStop.stop_name}`
+      : 'Status: Trip Completed';
 
   useEffect(() => {
     let active = true;
     window.scrollTo({ top: 0, behavior: 'instant' });
     setBusRoute(null);
+    setManualPeriod(null);
     setError('');
     setLoading(true);
     const loadBusRoute = async () => {
@@ -130,26 +151,61 @@ export default function BusRouteDetails() {
         {busRoute && (
           <article className="mt-1 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:mt-3 sm:p-6">
             <BusRouteHeader {...busRoute} key={busRoute.bus.id} />
-            {!trip && (
-              <section aria-label="Trip status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5" role="status">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                  <Icon className="text-sm">schedule</Icon>Not Started
-                </span>
-                <p className="text-xs text-slate-600">Waiting for driver to start the trip</p>
-              </section>
-            )}
-            {trip && (
-              <section aria-label="Live trip" className="mt-4 space-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm text-emerald-950" aria-live="polite">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-xs">{trip.service_period === 'MORNING' ? 'Morning Pickup' : 'Evening Drop'}</span>
-                </div>
-                <p className="text-xs">{trip.gps_fresh ? 'GPS updated at ' + new Date(trip.location_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Waiting for a fresh GPS update'}</p>
-                {nextLiveStop && <p className="break-words text-xs">Next stop: <strong>{nextLiveStop.stop_name}</strong></p>}
-                {trip.gps_fresh && trip.speed_mps !== null && <p className="text-xs">Speed: {Math.round(trip.speed_mps * 3.6)} km/h</p>}
-                {trip.latitude !== null && trip.longitude !== null && <a className="inline-flex min-h-11 items-center text-xs font-semibold underline" href={`https://www.openstreetmap.org/?mlat=${trip.latitude}&mlon=${trip.longitude}#map=16/${trip.latitude}/${trip.longitude}`} rel="noreferrer" target="_blank">View bus location on map</a>}
-              </section>
-            )}
-            <StopTimeline alertMessage={trip?.alert_message} isTripStarted={Boolean(trip)} passedCount={trip?.passed_count} stops={stops} />
+
+            <div aria-label="Trip session" className="mt-3.5 grid grid-cols-2 rounded-full border border-slate-200 bg-slate-100/80 p-1" role="tablist">
+              {([
+                { id: 'MORNING', label: 'Morning Pickup' },
+                { id: 'EVENING', label: 'Evening Drop' },
+              ] as const).map((tab) => {
+                const isActive = selectedPeriod === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    aria-selected={isActive}
+                    className={`rounded-full py-1.5 text-center text-xs font-semibold transition ${
+                      isActive
+                        ? 'bg-[#1A64F0] text-white shadow-sm'
+                        : 'text-slate-700 hover:text-slate-900'
+                    }`}
+                    onClick={() => setManualPeriod(tab.id)}
+                    role="tab"
+                    type="button"
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="my-3.5 border-t border-slate-100" />
+
+            <section
+              aria-label={trip ? 'Live trip' : 'Trip status'}
+              aria-live={trip ? 'polite' : undefined}
+              className="rounded-xl border border-blue-100 bg-[#EEF4FF] px-3.5 py-3"
+              role={trip ? undefined : 'status'}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 break-words text-sm font-bold text-slate-900">{summaryHeading}</p>
+                {trip && (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-semibold text-[#15803D]">
+                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#16A34A]" />
+                    On Time
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                {driverName && <span className="min-w-0 truncate">Driver: {driverName}</span>}
+                <span className="shrink-0">{gpsStatusText}</span>
+              </div>
+            </section>
+
+            <StopTimeline
+              alertMessage={isViewingLiveSession ? trip?.alert_message : undefined}
+              isTripStarted={isViewingLiveSession}
+              passedCount={isViewingLiveSession ? trip?.passed_count : undefined}
+              stops={stops}
+            />
           </article>
         )}
         {busRoute && <BusBoardingControl busId={busRoute.bus.id} key={busRoute.bus.id} />}
